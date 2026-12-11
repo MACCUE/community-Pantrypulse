@@ -1,0 +1,109 @@
+
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b6b52">
+    <title>{% block title %}Reservations | PantryPulse{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{% static 'pantrypulse/css/site.css' %}" rel="stylesheet">
+  </head>
+  <body id="top">
+    <div class="site-background" aria-hidden="true">
+      <img class="is-active" src="{% static 'community-sharing.jpg' %}" alt="">
+      <img src="{% static 'produce-crates.jpg' %}" alt="">
+      <img src="{% static 'grocery-assortment.jpg' %}" alt="">
+      <img src="{% static 'fresh-fish.jpg' %}" alt="">
+      <img src="{% static 'grain-flour.jpg' %}" alt="">
+      <img src="{% static 'cooking-oil.jpg' %}" alt="">
+    </div>
+    <button class="background-toggle" type="button" aria-label="Pause background slideshow" title="Pause background slideshow">
+      <span aria-hidden="true">Ⅱ</span>
+    </button>
+    <nav class="navbar navbar-expand-lg bg-white border-bottom">
+      <div class="container">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'reservations:home' %}">
+          <img class="brand-mark" src="{% static 'foodbite-mark.png' %}" alt="">
+          <span>PantryPulse</span>
+        </a>
+        <div class="nav-links">
+          <a href="{% url 'reservations:home' %}#available-food">Find food</a>
+          <a href="{% url 'reservations:home' %}#pickup-desk">Collection desk</a>
+          <a href="{% url 'reservations:manage' %}">Manage</a>
+        </div>
+      </div>
+    </nav>
+    <main>
+      {% if messages %}
+        <div class="container pt-3" aria-live="polite">
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="status">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+    <section class="footer-cta" aria-label="Quick links">
+      <div class="footer-cta-inner">
+        <a class="footer-cta-item" href="{% url 'reservations:listing_create' %}">
+          <span>Have extra to share?</span>
+          <strong>Post a food listing <span aria-hidden="true">&rarr;</span></strong>
+        </a>
+        <a class="footer-cta-item" href="{% url 'reservations:home' %}#available-food">
+          <span>Looking for a pickup?</span>
+          <strong>See what’s available <span aria-hidden="true">&rarr;</span></strong>
+        </a>
+      </div>
+    </section>
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <h2 class="payment-heading">Payment methods</h2>
+        <div class="payment-methods" aria-label="Payment methods">
+          <div class="payment-method">
+            <svg class="payment-phone" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2"></rect><path d="M10 5h4M11 18.5h2"></path></svg>
+            <span>M-Pesa</span>
+          </div>
+          <div class="payment-method airtel-method">
+            <span class="airtel-mark" aria-hidden="true">airtel</span>
+          </div>
+          <div class="payment-method visa-method" aria-label="Visa">VISA</div>
+          <div class="payment-method mastercard-method" aria-label="Mastercard">
+            <span class="mastercard-mark" aria-hidden="true"><i></i><i></i></span>
+          </div>
+        </div>
+        <div class="payment-method delivery-method">
+          <svg class="delivery-mark" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 16.5c2.4-2.6 4.8-3.6 7.2-3l3.2 1.1 3.9-3.3a2 2 0 0 1 2.8 2.8l-5.3 5.2a4 4 0 0 1-4.1.9l-3.4-1.1-2.2 2.1M7.5 10.1a2.1 2.1 0 1 0 0-4.2 2.1 2.1 0 0 0 0 4.2Zm7.2-2.4a2.1 2.1 0 1 0 0-4.2 2.1 2.1 0 0 0 0 4.2Z"></path></svg>
+          <span>Payment on delivery</span>
+        </div>
+        <div class="footer-bottom">
+          <span>&copy; {% now "Y" %} PantryPulse</span>
+          <a href="#top">Back to top <span aria-hidden="true">&uarr;</span></a>
+        </div>
+        <p class="footer-legal">Your contact details help coordinate reservations and payments. Card details stay with Pesapal.</p>
+      </div>
+    </footer>
+    <div class="modal fade" id="welcomeModal" tabindex="-1" aria-labelledby="welcomeModalTitle" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+          <div class="modal-header border-0 pb-0">
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close welcome message"></button>
+          </div>
+          <div class="modal-body welcome-modal-body px-4 px-md-5 pb-4 text-center">
+            <img class="welcome-mark mb-3" src="{% static 'foodbite-mark.png' %}" alt="">
+            <p class="eyebrow mb-2">Welcome to PantryPulse</p>
+            <h2 class="h2 fw-bold" id="welcomeModalTitle">There’s food worth saving.</h2>
+            <p class="text-secondary mt-3 mb-4">See what’s been shared, reserve a portion, and collect it during the listed pickup window.</p>
+            <a class="btn btn-success btn-lg w-100" href="{% url 'reservations:home' %}#available-food" data-bs-dismiss="modal">Explore available food</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'pantrypulse/js/site.js' %}" defer></script>
+  </body>
+</html>

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Reservation details | PantryPulse{% endblock %}
+
+{% block content %}
+<section class="container py-5">
+  <a class="text-success text-decoration-none" href="{% url 'reservations:home' %}">&larr; All reservations</a>
+  <div class="row justify-content-center mt-3">
+    <div class="col-lg-8">
+      <article class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4 p-md-5">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <div>
+              <p class="eyebrow mb-1">Reservation details</p>
+              <h1 class="h2">{{ reservation.listing.title }}</h1>
+              <p class="text-secondary mb-0">Reservation #{{ reservation.id }}</p>
+            </div>
+            <span class="badge status-badge status-{{ reservation.status|lower }}">{{ reservation.get_status_display }}</span>
+          </div>
+          {% if reservation.status == "RESERVED" %}
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              <a class="btn btn-outline-success" href="{% url 'reservations:edit' reservation.id %}">Edit reservation</a>
+              <a class="btn btn-outline-danger" href="{% url 'reservations:delete' 'reservation' reservation.id %}">Delete reservation</a>
+            </div>
+          {% endif %}
+          <hr class="my-4">
+          <dl class="details-grid">
+            <div><dt>Recipient</dt><dd>{{ reservation.recipient.name }}</dd></div>
+            <div><dt>Email</dt><dd>{{ reservation.recipient.email }}</dd></div>
+            <div><dt>Quantity</dt><dd>{{ reservation.quantity_claimed }} {{ reservation.listing.unit }}</dd></div>
+            <div><dt>Pickup time</dt><dd>{{ reservation.pickup_at|date:"l, F j · g:i A" }}</dd></div>
+            <div><dt>Pickup code</dt><dd><code class="pickup-code">{{ reservation.pickup_code }}</code></dd></div>
+            <div><dt>Reserved on</dt><dd>{{ reservation.reserved_at|date:"M j, Y · g:i A" }}</dd></div>
+            <div><dt>Price</dt><dd>{% if reservation.total_price > 0 %}KES {{ reservation.unit_price|floatformat:2 }} × {{ reservation.quantity_claimed }} = KES {{ reservation_total|floatformat:2 }}{% else %}Free{% endif %}</dd></div>
+          </dl>
+          {% if reservation.total_price > 0 %}
+            {% if has_paid_payment %}
+              <div class="alert alert-success mt-3 mb-0">Payment received.</div>
+            {% else %}
+              <a class="btn btn-success mt-3" href="{% url 'reservations:payment_start' reservation.id %}">Pay for reservation · KES {{ reservation_total|floatformat:2 }}</a>
+            {% endif %}
+          {% endif %}
+          {% if payments %}
+            <div class="payment-history mt-4">
+              <h2 class="h6">Payment activity</h2>
+              {% for payment in payments %}
+                <p class="mb-1">{{ payment.get_method_display }} · {{ payment.currency }} {{ payment.amount|floatformat:2 }} · {{ payment.get_status_display }}{% if payment.provider_receipt %} · Receipt {{ payment.provider_receipt }}{% endif %}</p>
+              {% endfor %}
+            </div>
+          {% endif %}
+          {% if reservation.status == "RESERVED" %}
+            <hr class="my-4">
+            <h2 class="h5">Update reservation status</h2>
+            <form method="post" class="row g-2 align-items-end status-update-form">
+              {% csrf_token %}
+              {% if form.non_field_errors %}<div class="col-12 alert alert-danger mb-0">{{ form.non_field_errors }}</div>{% endif %}
+              <div class="col-md-5">
+                <label class="form-label" for="{{ form.status.id_for_label }}">New status</label>
+                {{ form.status }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="{{ form.pickup_code.id_for_label }}">Pickup code</label>
+                {{ form.pickup_code }}
+                {% for error in form.pickup_code.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <div class="col-md-3"><button class="btn btn-success w-100" type="submit">Save status</button></div>
+            </form>
+            <p class="form-text mt-2 mb-0">A pickup code is required to mark picked up. Cancelling returns the reserved quantity to available stock.</p>
+          {% endif %}
+          {% if reservation.completed_at %}
+            <p class="text-secondary mt-4 mb-0">Picked up {{ reservation.completed_at|date:"M j, Y · g:i A" }}.</p>
+          {% endif %}
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+{% endblock %}

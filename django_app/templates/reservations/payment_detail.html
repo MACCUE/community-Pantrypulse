@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Payment status | PantryPulse{% endblock %}
+
+{% block content %}
+<section class="container py-5">
+  <a class="text-success text-decoration-none" href="{% url 'reservations:detail' payment.reservation_id %}">&larr; Reservation details</a>
+  <div class="row justify-content-center mt-3">
+    <div class="col-lg-7">
+      <article class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4 p-md-5">
+          <p class="eyebrow mb-1">Payment</p>
+          <h1 class="h2">{{ payment.get_status_display }}</h1>
+          <p class="text-secondary">{{ payment.reservation.listing.title }} · {{ payment.get_method_display }}</p>
+          <p class="payment-total">Amount <strong>{{ payment.currency }} {{ payment.amount|floatformat:2 }}</strong></p>
+          {% if payment.status == "PENDING" %}
+            {% if payment.method == "PESAPAL" and payment.checkout_url %}
+              <a class="btn btn-success btn-lg w-100 mb-3" href="{{ payment.checkout_url }}">Return to secure checkout</a>
+            {% elif payment.method == "MPESA" %}
+              <p class="text-secondary">Check your phone for the M-Pesa payment prompt and approve it to continue.</p>
+            {% endif %}
+            <form method="post">
+              {% csrf_token %}
+              <button class="btn btn-outline-success w-100" type="submit">Check payment status</button>
+            </form>
+          {% elif payment.status == "PAID" %}
+            <div class="alert alert-success" role="status">Payment confirmed. Your reservation is ready for pickup.</div>
+            {% if payment.provider_receipt %}<p>Receipt: <strong>{{ payment.provider_receipt }}</strong></p>{% endif %}
+            <a class="btn btn-success" href="{% url 'reservations:detail' payment.reservation_id %}">View reservation</a>
+          {% elif payment.status == "CASH_DUE" %}
+            <div class="alert alert-info" role="status">Cash is due when you collect this reservation. Staff will record it at the pickup desk.</div>
+            <a class="btn btn-success" href="{% url 'reservations:detail' payment.reservation_id %}">View reservation</a>
+          {% elif payment.status == "REVIEW" %}
+            <div class="alert alert-warning" role="status">This payment needs a manual check before pickup. Contact the PantryPulse administrator.</div>
+          {% else %}
+            <div class="alert alert-danger" role="status">Payment was not completed. You can try another method.</div>
+            <a class="btn btn-success" href="{% url 'reservations:payment_start' payment.reservation_id %}">Try another payment method</a>
+          {% endif %}
+          <p class="small text-secondary mt-4 mb-0">Reference: {{ payment.merchant_reference }}</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+{% endblock %}

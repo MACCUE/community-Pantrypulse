@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<header class="hero-wrap">
+  <div class="container hero-content">
+    <div class="row align-items-center g-4">
+      <div class="col-md-6">
+        <p class="eyebrow mb-2">A neighborhood food exchange</p>
+        <h1 class="display-4 fw-bold">Extra food deserves a place at the table.</h1>
+        <p class="lead text-secondary">Browse shared food, reserve what you need, and choose a pickup time before it’s gone.</p>
+        <a class="btn btn-success btn-lg" href="#available-food">See available food</a>
+      </div>
+      <div class="col-md-6">
+        <div class="hero-image-wrap">
+          <img class="hero-image" src="{% static 'pantry-hero.png' %}" alt="A stocked pantry with grains, oil, canned food, and essentials">
+          <div class="impact-card">
+            <img src="{% static 'community-basket.png' %}" alt="" class="impact-art">
+            <span class="small text-white-50">Shared nearby, ready for pickup</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="container py-5" id="available-food">
+  <div class="home-section-heading d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <p class="eyebrow mb-1">On the community shelf</p>
+      <h2 class="h2 mb-0">Available to reserve</h2>
+    </div>
+    <span class="text-secondary small">Each listing shows what’s left and when to collect it.</span>
+  </div>
+  <div class="row g-4">
+    {% for listing in listings %}
+      <div class="col-md-6 col-xl-4">
+        <article class="card h-100 listing-card">
+          <img class="listing-image" src="{% if listing.category == 'Produce' %}{% static 'produce-crates.jpg' %}{% elif listing.category == 'Seafood' %}{% static 'fresh-fish.jpg' %}{% elif listing.category == 'Pantry' %}{% static 'beans-legumes.jpg' %}{% else %}{% static 'food-box.png' %}{% endif %}" alt="">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+              <span class="badge text-bg-light">{{ listing.category }}</span>
+              <span class="badge {% if listing.can_be_reserved %}text-bg-success{% else %}text-bg-secondary{% endif %}">
+                {% if listing.can_be_reserved %}{{ listing.remaining_quantity }} {{ listing.unit }} left{% else %}Unavailable{% endif %}
+              </span>
+            </div>
+            <h3 class="h5">{{ listing.title }}</h3>
+            <p class="listing-price">{% if listing.unit_price > 0 %}KES {{ listing.unit_price|floatformat:2 }} / {{ listing.unit }}{% else %}Free{% endif %}</p>
+            <p class="text-secondary flex-grow-1">{{ listing.description|default:"Shared by a PantryPulse donor." }}</p>
+            <dl class="listing-meta mb-3">
+              <div><dt>Pickup starts</dt><dd>{{ listing.pickup_start|date:"D, M j · g:i A" }}</dd></div>
+              <div><dt>Pickup ends</dt><dd>{{ listing.pickup_end|date:"D, M j · g:i A" }}</dd></div>
+            </dl>
+            {% if listing.can_be_reserved %}
+              <a class="btn btn-success w-100" href="{% url 'reservations:create' listing.id %}">Reserve food</a>
+            {% else %}
+              <button class="btn btn-outline-secondary w-100" disabled>Not available</button>
+            {% endif %}
+          </div>
+        </article>
+      </div>
+    {% empty %}
+      <div class="col-12">
+        <div class="empty-state text-center p-5">
+          <h3 class="h5">Nothing on the shelf just yet</h3>
+          <p class="text-secondary">New listings will show up here as soon as they’re shared.</p>
+          <a class="btn btn-outline-success" href="{% url 'reservations:listing_create' %}">Post the first listing</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="container pb-5">
+  <div class="home-section-heading d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <p class="eyebrow mb-1">Your pickup plans</p>
+      <h2 class="h2 mb-0">Reservations</h2>
+    </div>
+    <span class="text-secondary small">{{ reservations|length }} reservation{{ reservations|length|pluralize }}</span>
+  </div>
+  <div class="table-responsive rounded-4 border bg-white">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Food</th><th>Recipient</th><th>Quantity</th><th>Pickup</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for reservation in reservations %}
+          <tr>
+            <td class="fw-semibold">{{ reservation.listing.title }}</td>
+            <td>{{ reservation.recipient.name }}</td>
+            <td>{{ reservation.quantity_claimed }} {{ reservation.listing.unit }}</td>
+            <td>{{ reservation.pickup_at|date:"M j, g:i A" }}</td>
+            <td><span class="badge status-badge status-{{ reservation.status|lower }}">{{ reservation.get_status_display }}</span></td>
+            <td class="text-nowrap">
+              <a class="btn btn-sm btn-outline-success" href="{% url 'reservations:detail' reservation.id %}">Details</a>
+              {% if reservation.status == "RESERVED" %}
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'reservations:edit' reservation.id %}">Edit</a>
+              {% endif %}
+              {% if reservation.status == "RESERVED" and reservation.listing.unit_price > 0 %}
+                <a class="btn btn-sm btn-success" href="{% url 'reservations:payment_start' reservation.id %}">Pay</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td class="text-secondary text-center py-4" colspan="6">No reservations yet. Choose a listing above to plan a pickup.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="pickup-desk" id="pickup-desk">
+  <div class="container pickup-desk-inner">
+    <p class="eyebrow mb-1">Pickup desk</p>
+    <h2 class="h2 mb-2">Confirm a collection</h2>
+    <p class="text-secondary mb-4">At the desk? Enter the reservation and its pickup code to finish collection.</p>
+    <form method="post" action="{% url 'reservations:pickup' %}" class="pickup-form">
+      {% csrf_token %}
+      <div class="pickup-field pickup-reservation-field">
+        <label for="{{ pickup_form.reservation.id_for_label }}">Reservation</label>
+        {{ pickup_form.reservation }}
+        {% for error in pickup_form.reservation.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="pickup-field">
+        <label for="{{ pickup_form.pickup_code.id_for_label }}">Pickup code</label>
+        {{ pickup_form.pickup_code }}
+        {% for error in pickup_form.pickup_code.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+      </div>
+      <button class="btn btn-success pickup-submit" type="submit">Complete pickup</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

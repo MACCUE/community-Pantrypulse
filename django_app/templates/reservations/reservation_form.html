@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Reserve {{ listing.title }} | PantryPulse{% endblock %}
+
+{% block content %}
+<section class="container py-5">
+  <a class="text-success text-decoration-none" href="{% url 'reservations:home' %}#available-food">&larr; Back to available food</a>
+  <div class="row justify-content-center mt-3">
+    <div class="col-lg-8 col-xl-7">
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4 p-md-5">
+          <p class="eyebrow mb-1">Create reservation</p>
+          <h1 class="h2">{{ listing.title }}</h1>
+          <p class="text-secondary">{{ listing.remaining_quantity }} {{ listing.unit }} available · KES {{ listing.unit_price|floatformat:2 }} per {{ listing.unit|slice:":-1" }} · Pickup window {{ listing.pickup_start|date:"M j, g:i A" }} – {{ listing.pickup_end|date:"M j, g:i A" }}</p>
+          <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="mb-3">
+              <label class="form-label" for="{{ form.recipient_name.id_for_label }}">Your name</label>
+              {{ form.recipient_name }}
+              {% for error in form.recipient_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="{{ form.recipient_email.id_for_label }}">Email</label>
+              {{ form.recipient_email }}
+              {% for error in form.recipient_email.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="{{ form.recipient_phone.id_for_label }}">Mobile number <span class="text-secondary fw-normal">(needed for M-Pesa)</span></label>
+              {{ form.recipient_phone }}
+              {% for error in form.recipient_phone.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="row g-3">
+              <div class="col-md-5">
+                <label class="form-label" for="{{ form.quantity.id_for_label }}">Quantity ({{ listing.unit }})</label>
+                {{ form.quantity }}
+                {% for error in form.quantity.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <div class="col-md-7">
+                <label class="form-label" for="{{ form.pickup_at.id_for_label }}">Pickup date and time</label>
+                {{ form.pickup_at }}
+                <div class="form-text">Must be within the listing pickup window.</div>
+                {% for error in form.pickup_at.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+            </div>
+            <button class="btn btn-success btn-lg mt-4 w-100" type="submit">Confirm reservation</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

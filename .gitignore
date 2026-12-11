@@ -1,0 +1,23 @@
+
+# Environment files (keep example templates)
+.env
+.env.*
+!.env.example
+
+# Node.js
+node_modules/
+dist/
+*.tsbuildinfo
+/src/generated/prisma
+
+# Django and Python
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+staticfiles/
+
+# Local agent configuration
+.agents/
+.claude/
+.windsurf/

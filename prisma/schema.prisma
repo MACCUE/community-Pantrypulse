@@ -1,0 +1,92 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  DONOR
+  RECIPIENT
+  ADMIN
+}
+
+enum ListingStatus {
+  AVAILABLE
+  CLAIMED
+  EXPIRED
+  COMPLETED
+}
+
+enum ReservationStatus {
+  RESERVED
+  PICKED_UP
+  CANCELLED
+  NO_SHOW
+}
+
+model User {
+  id           String           @id @default(cuid())
+  name         String
+  email        String           @unique
+  passwordHash String?
+  role         UserRole         @default(RECIPIENT)
+  location     String?
+  createdAt    DateTime         @default(now())
+  listings     SurplusListing[]
+  reservations Reservation[]
+}
+
+model SurplusListing {
+  id                String        @id @default(cuid())
+  donorId           String
+  donor             User          @relation(fields: [donorId], references: [id])
+  title             String
+  description       String?
+  category          String
+  totalQuantity     Int
+  remainingQuantity Int
+  unit              String
+  expiresAt         DateTime
+  pickupStart       DateTime
+  pickupEnd         DateTime
+  status            ListingStatus @default(AVAILABLE)
+  createdAt         DateTime      @default(now())
+  reservations      Reservation[]
+  impactLogs        ImpactLog[]
+
+  @@index([status, expiresAt])
+}
+
+model Reservation {
+  id              String            @id @default(cuid())
+  listingId       String
+  listing         SurplusListing    @relation(fields: [listingId], references: [id])
+  recipientId     String
+  recipient       User              @relation(fields: [recipientId], references: [id])
+  quantityClaimed Int
+  status          ReservationStatus @default(RESERVED)
+  pickupCode      String
+  reservedAt      DateTime          @default(now())
+  completedAt     DateTime?
+  impactLogs      ImpactLog[]
+}
+
+model ImpactLog {
+  id                  String         @id @default(cuid())
+  listingId           String
+  listing             SurplusListing @relation(fields: [listingId], references: [id])
+  reservationId       String?
+  reservation         Reservation?   @relation(fields: [reservationId], references: [id])
+  estimatedKgSaved    Float
+  estimatedMealsEquiv Int
+  recordedAt          DateTime       @default(now())
+}

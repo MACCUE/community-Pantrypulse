@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | PantryPulse{% endblock %}
+
+{% block content %}
+<section class="container py-5">
+  {% if back_pk %}
+    <a class="text-success text-decoration-none" href="{% url back_url back_pk %}">&larr; Back</a>
+  {% else %}
+    <a class="text-success text-decoration-none" href="{% url back_url %}">&larr; Back</a>
+  {% endif %}
+  <div class="row justify-content-center mt-3">
+    <div class="col-lg-8 col-xl-7">
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4 p-md-5">
+          <p class="eyebrow mb-1">Manage PantryPulse</p>
+          <h1 class="h2 mb-4">{{ title }}</h1>
+          <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+            {% for field in form %}
+              <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+            {% endfor %}
+            <div class="d-flex flex-wrap gap-2 mt-4">
+              <button class="btn btn-success btn-lg" type="submit">Save changes</button>
+              <a class="btn btn-outline-secondary btn-lg" href="{% if back_pk %}{% url back_url back_pk %}{% else %}{% url back_url %}{% endif %}">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

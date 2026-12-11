@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <title id="title">Vegetable crate</title>
+  <desc id="desc">Illustrated crate filled with leafy vegetables and root vegetables</desc>
+  <rect width="640" height="360" rx="28" fill="#dff1e7"/>
+  <circle cx="520" cy="74" r="42" fill="#f5bf55"/>
+  <g stroke="#3c7e54" stroke-width="9" stroke-linecap="round">
+    <path d="M168 214c-60-68-2-124 70-92 44 20 42 72-70 92z" fill="#75b56f"/>
+    <path d="M350 210c-22-96 52-128 100-66 28 36-10 70-100 66z" fill="#58a866"/>
+  </g>
+  <g>
+    <circle cx="260" cy="166" r="68" fill="#8ebd55"/>
+    <circle cx="448" cy="190" r="66" fill="#ef8e45"/>
+    <circle cx="198" cy="228" r="54" fill="#edb84b"/>
+  </g>
+  <g fill="#557b47" stroke="#557b47" stroke-width="8" stroke-linecap="round">
+    <path d="M260 100c-12-40 20-58 46-36"/>
+    <path d="M448 124c-6-38 24-50 48-29"/>
+  </g>
+  <path d="M118 220h414l-38 110H156z" fill="#ca9658"/>
+  <path d="M156 220h338v36H156z" fill="#e7b970"/>
+</svg>

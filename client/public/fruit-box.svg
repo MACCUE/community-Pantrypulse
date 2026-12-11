@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <title id="title">Fresh fruit box</title>
+  <desc id="desc">Illustrated box containing apples, oranges, and bananas</desc>
+  <rect width="640" height="360" rx="28" fill="#fff1d6"/>
+  <circle cx="520" cy="70" r="40" fill="#ffcf62"/>
+  <path d="M92 210h456l-38 116H130z" fill="#bd7c43"/>
+  <path d="M130 210h380v34H130z" fill="#dda45f"/>
+  <g>
+    <circle cx="208" cy="190" r="58" fill="#ef6a54"/>
+    <circle cx="278" cy="174" r="54" fill="#f39a3e"/>
+    <circle cx="348" cy="188" r="56" fill="#f7c84b"/>
+    <circle cx="418" cy="178" r="58" fill="#ed6f55"/>
+  </g>
+  <g fill="none" stroke="#4e9662" stroke-width="10" stroke-linecap="round">
+    <path d="M208 132c-2-32 22-48 48-38"/>
+    <path d="M278 120c16-30 43-32 58-11"/>
+    <path d="M348 132c-4-32 20-48 45-40"/>
+  </g>
+  <path d="M390 214c52-50 108-44 132-6-44 10-84 8-132 6z" fill="#f3db5a" stroke="#d7b83f" stroke-width="8"/>
+</svg>
