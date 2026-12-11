@@ -2,6 +2,7 @@ import secrets
 import uuid
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
@@ -76,6 +77,13 @@ class Reservation(models.Model):
     )
     recipient = models.ForeignKey(
         Recipient, on_delete=models.PROTECT, related_name="reservations"
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="reservations",
+        null=True,
+        blank=True,
     )
     quantity_claimed = models.PositiveIntegerField(
         validators=[MinValueValidator(1)]

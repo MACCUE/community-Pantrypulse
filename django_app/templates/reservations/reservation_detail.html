@@ -20,7 +20,9 @@
           {% if reservation.status == "RESERVED" %}
             <div class="d-flex flex-wrap gap-2 mt-3">
               <a class="btn btn-outline-success" href="{% url 'reservations:edit' reservation.id %}">Edit reservation</a>
-              <a class="btn btn-outline-danger" href="{% url 'reservations:delete' 'reservation' reservation.id %}">Delete reservation</a>
+              {% if user.is_staff %}
+                <a class="btn btn-outline-danger" href="{% url 'reservations:delete' 'reservation' reservation.id %}">Delete reservation</a>
+              {% endif %}
             </div>
           {% endif %}
           <hr class="my-4">
@@ -54,18 +56,20 @@
             <form method="post" class="row g-2 align-items-end status-update-form">
               {% csrf_token %}
               {% if form.non_field_errors %}<div class="col-12 alert alert-danger mb-0">{{ form.non_field_errors }}</div>{% endif %}
-              <div class="col-md-5">
+              <div class="{% if user.is_staff %}col-md-5{% else %}col-md-7{% endif %}">
                 <label class="form-label" for="{{ form.status.id_for_label }}">New status</label>
                 {{ form.status }}
               </div>
-              <div class="col-md-4">
-                <label class="form-label" for="{{ form.pickup_code.id_for_label }}">Pickup code</label>
-                {{ form.pickup_code }}
-                {% for error in form.pickup_code.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-              </div>
-              <div class="col-md-3"><button class="btn btn-success w-100" type="submit">Save status</button></div>
+              {% if user.is_staff %}
+                <div class="col-md-4">
+                  <label class="form-label" for="{{ form.pickup_code.id_for_label }}">Pickup code</label>
+                  {{ form.pickup_code }}
+                  {% for error in form.pickup_code.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+              {% endif %}
+              <div class="{% if user.is_staff %}col-md-3{% else %}col-md-5{% endif %}"><button class="btn btn-success w-100" type="submit">Save status</button></div>
             </form>
-            <p class="form-text mt-2 mb-0">A pickup code is required to mark picked up. Cancelling returns the reserved quantity to available stock.</p>
+            <p class="form-text mt-2 mb-0">{% if user.is_staff %}A pickup code is required to mark picked up. Cancelling returns the reserved quantity to available stock.{% else %}You can cancel your reservation while it is active. Contact staff if you need help with a completed payment.{% endif %}</p>
           {% endif %}
           {% if reservation.completed_at %}
             <p class="text-secondary mt-4 mb-0">Picked up {{ reservation.completed_at|date:"M j, Y · g:i A" }}.</p>

@@ -1,15 +1,20 @@
 import json
 import secrets
+from functools import wraps
+
+from django.contrib.auth import login as auth_login
+from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.db import transaction
 from django.db.models.deletion import ProtectedError
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
-from django.core.exceptions import ImproperlyConfigured
 from decimal import Decimal, InvalidOperation
 
 from .forms import (
@@ -17,6 +22,7 @@ from .forms import (
     PaymentChoiceForm,
     PickupDeskForm,
     RecipientForm,
+    RecipientSignUpForm,
     ReservationEditForm,
     ReservationForm,
     ReservationStatusForm,
@@ -32,10 +38,53 @@ from .payment_gateways import (
 )
 
 
+def staff_required(view_func):
+    @login_required
+    @wraps(view_func)
+    def wrapped(request, *args, **kwargs):
+        if not request.user.is_staff:
+            raise PermissionDenied
+        return view_func(request, *args, **kwargs)
+
+    return wrapped
+
+
+def reservations_for_user(user):
+    reservations = Reservation.objects.select_related("listing", "recipient")
+    if user.is_staff:
+        return reservations
+    return reservations.filter(created_by=user)
+
+
+def signup(request):
+    if request.user.is_authenticated:
+        return redirect("reservations:home")
+
+    form = RecipientSignUpForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        auth_login(request, user)
+        messages.success(request, "Your PantryPulse account is ready.")
+        next_url = request.POST.get("next", "")
+        if next_url and url_has_allowed_host_and_scheme(
+            next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            return redirect(next_url)
+        return redirect("reservations:home")
+
+    return render(request, "registration/signup.html", {"form": form})
+
+
 def reservation_list(request):
     listings = Listing.objects.all()
-    reservations = Reservation.objects.select_related("listing", "recipient")
-    pickup_form = PickupDeskForm()
+    reservations = (
+        reservations_for_user(request.user)
+        if request.user.is_authenticated
+        else Reservation.objects.none()
+    )
+    pickup_form = PickupDeskForm() if request.user.is_staff else None
     return render(
         request,
         "reservations/home.html",
@@ -47,13 +96,23 @@ def reservation_list(request):
     )
 
 
+@login_required
 def reservation_create(request, listing_id):
     listing = get_object_or_404(Listing, pk=listing_id)
     if not listing.can_be_reserved:
         messages.error(request, "This listing is no longer available to reserve.")
         return redirect("reservations:home")
 
-    form = ReservationForm(request.POST or None, listing=listing)
+    recipient_email = None if request.user.is_staff else request.user.email
+    form = ReservationForm(
+        request.POST or None,
+        listing=listing,
+        recipient_email=recipient_email,
+        initial={
+            "recipient_name": request.user.get_full_name()
+            or request.user.get_username()
+        },
+    )
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             listing = Listing.objects.select_for_update().get(pk=listing.pk)
@@ -66,7 +125,7 @@ def reservation_create(request, listing_id):
                 )
             else:
                 recipient, _ = Recipient.objects.get_or_create(
-                    email=form.cleaned_data["recipient_email"].lower(),
+                    email=form.cleaned_data["recipient_email"].strip().lower(),
                     defaults={"name": form.cleaned_data["recipient_name"]},
                 )
                 if recipient.name != form.cleaned_data["recipient_name"]:
@@ -77,6 +136,7 @@ def reservation_create(request, listing_id):
                 reservation = Reservation.objects.create(
                     listing=listing,
                     recipient=recipient,
+                    created_by=request.user,
                     quantity_claimed=form.cleaned_data["quantity"],
                     unit_price=listing.unit_price,
                     pickup_at=form.cleaned_data["pickup_at"],
@@ -100,13 +160,14 @@ def reservation_create(request, listing_id):
     )
 
 
+@login_required
 def reservation_detail(request, pk):
-    reservation = get_object_or_404(
-        Reservation.objects.select_related("listing", "recipient"), pk=pk
-    )
-    form = ReservationStatusForm()
+    reservation = get_object_or_404(reservations_for_user(request.user), pk=pk)
+    form = ReservationStatusForm(is_staff=request.user.is_staff)
     if request.method == "POST":
-        form = ReservationStatusForm(request.POST)
+        form = ReservationStatusForm(
+            request.POST, is_staff=request.user.is_staff
+        )
         if form.is_valid():
             requested_status = form.cleaned_data["status"]
             code = form.cleaned_data["pickup_code"]
@@ -222,6 +283,7 @@ def update_reservation_status(reservation, new_status, pickup_code=""):
     return True, None
 
 
+@staff_required
 def pickup_desk(request):
     if request.method != "POST":
         return redirect("reservations:home")
@@ -267,6 +329,7 @@ def pickup_desk(request):
     )
 
 
+@staff_required
 def manage_data(request):
     return render(
         request,
@@ -281,6 +344,7 @@ def manage_data(request):
     )
 
 
+@staff_required
 def listing_form(request, pk=None):
     listing = get_object_or_404(Listing, pk=pk) if pk is not None else None
     form = ListingForm(request.POST or None, instance=listing)
@@ -328,6 +392,7 @@ def listing_form(request, pk=None):
     )
 
 
+@staff_required
 def recipient_form(request, pk=None):
     recipient = get_object_or_404(Recipient, pk=pk) if pk is not None else None
     form = RecipientForm(request.POST or None, instance=recipient)
@@ -351,10 +416,9 @@ def recipient_form(request, pk=None):
     )
 
 
+@login_required
 def reservation_edit(request, pk):
-    reservation = get_object_or_404(
-        Reservation.objects.select_related("listing", "recipient"), pk=pk
-    )
+    reservation = get_object_or_404(reservations_for_user(request.user), pk=pk)
     if reservation.status != Reservation.Status.RESERVED:
         messages.error(request, "Only active reservations can be edited.")
         return redirect("reservations:detail", pk=reservation.pk)
@@ -374,6 +438,7 @@ def reservation_edit(request, pk):
     form = ReservationEditForm(
         request.POST or None,
         reservation=reservation,
+        user=request.user,
     )
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
@@ -464,6 +529,7 @@ def reservation_edit(request, pk):
     )
 
 
+@staff_required
 def delete_object(request, kind, pk):
     model_by_kind = {
         "listing": Listing,
@@ -535,10 +601,10 @@ def delete_object(request, kind, pk):
     )
 
 
+@login_required
 def payment_start(request, reservation_id):
     reservation = get_object_or_404(
-        Reservation.objects.select_related("listing", "recipient"),
-        pk=reservation_id,
+        reservations_for_user(request.user), pk=reservation_id
     )
     if reservation.status != Reservation.Status.RESERVED:
         messages.error(request, "Only active reservations can be paid.")
@@ -635,11 +701,12 @@ def payment_start(request, reservation_id):
     )
 
 
+@login_required
 def payment_detail(request, pk):
     payment = get_object_or_404(
         Payment.objects.select_related(
             "reservation__listing", "reservation__recipient"
-        ),
+        ).filter(reservation__in=reservations_for_user(request.user)),
         pk=pk,
     )
     if request.method == "POST" and payment.status == Payment.Status.PENDING:

@@ -1,7 +1,39 @@
 from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.utils import timezone
 
 from .models import Listing, Payment, Recipient, Reservation
+
+
+class StyledAuthenticationForm(AuthenticationForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "form-control"
+
+
+class RecipientSignUpForm(UserCreationForm):
+    email = forms.EmailField(
+        widget=forms.EmailInput(
+            attrs={"class": "form-control", "autocomplete": "email"}
+        )
+    )
+
+    class Meta:
+        model = get_user_model()
+        fields = ("username", "email")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "form-control"
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if get_user_model().objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("An account already uses this email.")
+        return email
 
 
 class ListingForm(forms.ModelForm):
@@ -113,10 +145,14 @@ class ReservationEditForm(forms.Form):
         ),
     )
 
-    def __init__(self, *args, reservation, **kwargs):
+    def __init__(self, *args, reservation, user=None, **kwargs):
         self.reservation = reservation
         super().__init__(*args, **kwargs)
         self.fields["listing"].queryset = Listing.objects.all()
+        if user is not None and not user.is_staff:
+            self.fields["recipient"].queryset = Recipient.objects.filter(
+                email__iexact=user.email
+            )
         if not self.is_bound:
             self.initial.update(
                 {
@@ -220,13 +256,19 @@ class ReservationForm(forms.Form):
         ),
     )
 
-    def __init__(self, *args, listing, **kwargs):
+    def __init__(self, *args, listing, recipient_email=None, **kwargs):
         self.listing = listing
+        initial = dict(kwargs.get("initial") or {})
+        if recipient_email is not None:
+            initial["recipient_email"] = recipient_email
+        kwargs["initial"] = initial
         super().__init__(*args, **kwargs)
         self.fields["quantity"].widget.attrs["max"] = listing.remaining_quantity
         self.fields["pickup_at"].initial = timezone.localtime(
             listing.pickup_start
         ).strftime("%Y-%m-%dT%H:%M")
+        if recipient_email is not None:
+            self.fields["recipient_email"].disabled = True
 
     def clean_quantity(self):
         quantity = self.cleaned_data["quantity"]
@@ -313,3 +355,10 @@ class ReservationStatusForm(forms.Form):
             }
         ),
     )
+
+    def __init__(self, *args, is_staff=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not is_staff:
+            self.fields["status"].choices = [
+                (Reservation.Status.CANCELLED, "Cancel reservation"),
+            ]

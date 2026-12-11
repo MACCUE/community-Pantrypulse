@@ -2,7 +2,7 @@
 
 PantryPulse is a full-stack food-surplus sharing platform aligned with **UN SDG 2: Zero Hunger**. It connects donors with recipients, handles quantity-aware reservations and pickup verification, and automatically reports the environmental and meal impact of completed pickups.
 
-> A separate Django reservations app is also included in [`django_app/`](./django_app/). It runs locally with SQLite and reuses the original images in `client/public/`; see [`django_app/README.md`](./django_app/README.md) for setup.
+> A separate Django reservations app is also included in [`django_app/`](./django_app/). It runs locally with SQLite, reuses the original images in `client/public/`, and includes recipient login plus staff-only management. See [`django_app/README.md`](./django_app/README.md) for local and Render setup.
 
 ## Features
 

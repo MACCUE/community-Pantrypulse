@@ -23,15 +23,27 @@
       <span aria-hidden="true">Ⅱ</span>
     </button>
     <nav class="navbar navbar-expand-lg bg-white border-bottom">
-      <div class="container">
+      <div class="container d-flex flex-wrap justify-content-between gap-2">
         <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'reservations:home' %}">
           <img class="brand-mark" src="{% static 'foodbite-mark.png' %}" alt="">
           <span>PantryPulse</span>
         </a>
         <div class="nav-links">
           <a href="{% url 'reservations:home' %}#available-food">Find food</a>
-          <a href="{% url 'reservations:home' %}#pickup-desk">Collection desk</a>
-          <a href="{% url 'reservations:manage' %}">Manage</a>
+          {% if user.is_staff %}
+            <a href="{% url 'reservations:home' %}#pickup-desk">Collection desk</a>
+            <a href="{% url 'reservations:manage' %}">Manage</a>
+          {% endif %}
+          {% if user.is_authenticated %}
+            <span class="navbar-text">Hi, {{ user.get_username }}</span>
+            <form method="post" action="{% url 'reservations:logout' %}" class="d-inline">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-secondary" type="submit">Sign out</button>
+            </form>
+          {% else %}
+            <a href="{% url 'reservations:login' %}">Sign in</a>
+            <a class="btn btn-sm btn-success" href="{% url 'reservations:signup' %}">Create account</a>
+          {% endif %}
         </div>
       </div>
     </nav>
@@ -50,10 +62,17 @@
     </main>
     <section class="footer-cta" aria-label="Quick links">
       <div class="footer-cta-inner">
-        <a class="footer-cta-item" href="{% url 'reservations:listing_create' %}">
-          <span>Have extra to share?</span>
-          <strong>Post a food listing <span aria-hidden="true">&rarr;</span></strong>
-        </a>
+        {% if user.is_staff %}
+          <a class="footer-cta-item" href="{% url 'reservations:listing_create' %}">
+            <span>Have extra to share?</span>
+            <strong>Post a food listing <span aria-hidden="true">&rarr;</span></strong>
+          </a>
+        {% else %}
+          <a class="footer-cta-item" href="{% url 'reservations:signup' %}">
+            <span>Join your community</span>
+            <strong>Create an account <span aria-hidden="true">&rarr;</span></strong>
+          </a>
+        {% endif %}
         <a class="footer-cta-item" href="{% url 'reservations:home' %}#available-food">
           <span>Looking for a pickup?</span>
           <strong>See what’s available <span aria-hidden="true">&rarr;</span></strong>

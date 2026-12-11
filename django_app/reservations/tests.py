@@ -2,6 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -10,8 +11,18 @@ from .models import Listing, Payment, Recipient, Reservation
 from .payment_gateways import start_mpesa_stk, verify_mpesa_stk
 
 
+@override_settings(
+    PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"]
+)
 class ReservationWorkflowTests(TestCase):
     def setUp(self):
+        self.staff_user = get_user_model().objects.create_user(
+            username="staff",
+            email="staff@example.com",
+            password="SecureTestPassword123!",
+            is_staff=True,
+        )
+        self.client.force_login(self.staff_user)
         now = timezone.now()
         self.listing = Listing.objects.create(
             title="Apples",
@@ -579,3 +590,218 @@ class ReservationWorkflowTests(TestCase):
                 kwargs={"reservation_id": reservation.pk},
             ),
         )
+
+    def test_public_signup_creates_authenticated_account_and_logout_works(self):
+        self.client.logout()
+
+        self.assertEqual(
+            self.client.get(reverse("reservations:login")).status_code, 200
+        )
+        response = self.client.post(
+            reverse("reservations:signup"),
+            {
+                "username": "recipient",
+                "email": "recipient@example.com",
+                "password1": "StrongPassword!123",
+                "password2": "StrongPassword!123",
+            },
+        )
+
+        self.assertRedirects(response, reverse("reservations:home"))
+        user = get_user_model().objects.get(username="recipient")
+        self.assertEqual(self.client.session.get("_auth_user_id"), str(user.pk))
+        logout_response = self.client.post(reverse("reservations:logout"))
+        self.assertRedirects(logout_response, reverse("reservations:home"))
+        self.assertNotIn("_auth_user_id", self.client.session)
+        login_response = self.client.post(
+            reverse("reservations:login"),
+            {
+                "username": "recipient",
+                "password": "StrongPassword!123",
+            },
+        )
+        self.assertRedirects(login_response, reverse("reservations:home"))
+        self.assertEqual(self.client.session.get("_auth_user_id"), str(user.pk))
+
+    def test_anonymous_users_can_browse_but_must_sign_in_to_reserve(self):
+        self.client.logout()
+
+        home_response = self.client.get(reverse("reservations:home"))
+        reserve_response = self.client.get(self.create_url)
+
+        self.assertEqual(home_response.status_code, 200)
+        self.assertEqual(reserve_response.status_code, 302)
+        self.assertIn(reverse("reservations:login"), reserve_response.url)
+
+    def test_reservation_uses_account_email_and_records_its_owner(self):
+        user = get_user_model().objects.create_user(
+            username="avery",
+            email="avery@example.com",
+            password="SecureTestPassword123!",
+        )
+        self.client.force_login(user)
+        submitted_data = {
+            **self.form_data,
+            "recipient_email": "someone-elses@example.com",
+        }
+
+        response = self.client.post(self.create_url, submitted_data)
+
+        reservation = Reservation.objects.get()
+        self.assertRedirects(
+            response,
+            reverse("reservations:detail", kwargs={"pk": reservation.pk}),
+        )
+        self.assertEqual(reservation.created_by, user)
+        self.assertEqual(reservation.recipient.email, user.email)
+
+    def test_users_only_see_and_manage_their_own_reservations_and_payments(self):
+        owner = get_user_model().objects.create_user(
+            username="owner",
+            email="owner@example.com",
+            password="SecureTestPassword123!",
+        )
+        other_user = get_user_model().objects.create_user(
+            username="other",
+            email="other@example.com",
+            password="SecureTestPassword123!",
+        )
+        own_recipient = Recipient.objects.create(
+            name="Owner Recipient", email="owner@example.com"
+        )
+        other_recipient = Recipient.objects.create(
+            name="Private Other Recipient", email="other@example.com"
+        )
+        own_reservation = Reservation.objects.create(
+            listing=self.listing,
+            recipient=own_recipient,
+            created_by=owner,
+            quantity_claimed=1,
+            pickup_at=self.listing.pickup_start,
+        )
+        other_reservation = Reservation.objects.create(
+            listing=self.listing,
+            recipient=other_recipient,
+            created_by=other_user,
+            quantity_claimed=1,
+            pickup_at=self.listing.pickup_start,
+        )
+        other_payment = Payment.objects.create(
+            reservation=other_reservation,
+            method=Payment.Method.MPESA,
+            amount=Decimal("10.00"),
+        )
+        self.client.force_login(owner)
+
+        home_response = self.client.get(reverse("reservations:home"))
+        own_response = self.client.get(
+            reverse("reservations:detail", kwargs={"pk": own_reservation.pk})
+        )
+        other_response = self.client.get(
+            reverse("reservations:detail", kwargs={"pk": other_reservation.pk})
+        )
+        payment_response = self.client.get(
+            reverse(
+                "reservations:payment_detail", kwargs={"pk": other_payment.pk}
+            )
+        )
+
+        self.assertEqual(list(home_response.context["reservations"]), [own_reservation])
+        self.assertNotContains(home_response, "Private Other Recipient")
+        self.assertEqual(own_response.status_code, 200)
+        self.assertEqual(other_response.status_code, 404)
+        self.assertEqual(payment_response.status_code, 404)
+        self.client.force_login(self.staff_user)
+        staff_home_response = self.client.get(reverse("reservations:home"))
+        self.assertEqual(
+            set(staff_home_response.context["reservations"]),
+            {own_reservation, other_reservation},
+        )
+
+    def test_regular_user_cannot_access_staff_management_or_pickup(self):
+        user = get_user_model().objects.create_user(
+            username="recipient",
+            email="recipient@example.com",
+            password="SecureTestPassword123!",
+        )
+        self.client.force_login(user)
+
+        self.assertEqual(
+            self.client.get(reverse("reservations:manage")).status_code, 403
+        )
+        self.assertEqual(
+            self.client.get(reverse("reservations:listing_create")).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.post(reverse("reservations:pickup")).status_code, 403
+        )
+
+    def test_regular_user_can_cancel_own_reservation_but_cannot_complete_pickup(self):
+        user = get_user_model().objects.create_user(
+            username="recipient",
+            email="recipient@example.com",
+            password="SecureTestPassword123!",
+        )
+        recipient = Recipient.objects.create(
+            name="Recipient", email=user.email
+        )
+        reservation = Reservation.objects.create(
+            listing=self.listing,
+            recipient=recipient,
+            created_by=user,
+            quantity_claimed=1,
+            pickup_at=self.listing.pickup_start,
+        )
+        self.client.force_login(user)
+        detail_url = reverse("reservations:detail", kwargs={"pk": reservation.pk})
+
+        denied_response = self.client.post(
+            detail_url,
+            {"status": Reservation.Status.PICKED_UP, "pickup_code": reservation.pickup_code},
+        )
+        reservation.refresh_from_db()
+        self.assertEqual(denied_response.status_code, 200)
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+
+        cancel_response = self.client.post(
+            detail_url,
+            {"status": Reservation.Status.CANCELLED},
+        )
+        reservation.refresh_from_db()
+        self.assertRedirects(cancel_response, detail_url)
+        self.assertEqual(reservation.status, Reservation.Status.CANCELLED)
+
+    def test_reservation_owner_cannot_reassign_it_to_another_recipient(self):
+        user = get_user_model().objects.create_user(
+            username="recipient",
+            email="recipient@example.com",
+            password="SecureTestPassword123!",
+        )
+        recipient = Recipient.objects.create(
+            name="Recipient", email=user.email
+        )
+        other_recipient = Recipient.objects.create(
+            name="Other Recipient", email="other@example.com"
+        )
+        reservation = Reservation.objects.create(
+            listing=self.listing,
+            recipient=recipient,
+            created_by=user,
+            quantity_claimed=1,
+            pickup_at=self.listing.pickup_start,
+        )
+        self.client.force_login(user)
+        response = self.client.post(
+            reverse("reservations:edit", kwargs={"pk": reservation.pk}),
+            {
+                "listing": self.listing.pk,
+                "recipient": other_recipient.pk,
+                "quantity_claimed": 1,
+                "pickup_at": self.pickup_value,
+            },
+        )
+
+        reservation.refresh_from_db()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(reservation.recipient, recipient)

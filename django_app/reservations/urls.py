@@ -1,12 +1,29 @@
+from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 
 from . import views
+from .forms import StyledAuthenticationForm
 
 
 app_name = "reservations"
 
 urlpatterns = [
     path("", views.reservation_list, name="home"),
+    path(
+        "accounts/login/",
+        LoginView.as_view(
+            template_name="registration/login.html",
+            authentication_form=StyledAuthenticationForm,
+            redirect_authenticated_user=True,
+        ),
+        name="login",
+    ),
+    path(
+        "accounts/logout/",
+        LogoutView.as_view(next_page="reservations:home"),
+        name="logout",
+    ),
+    path("accounts/signup/", views.signup, name="signup"),
     path("pickup/", views.pickup_desk, name="pickup"),
     path("manage/", views.manage_data, name="manage"),
     path("manage/listings/new/", views.listing_form, name="listing_create"),

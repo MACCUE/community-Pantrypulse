@@ -13,10 +13,13 @@ py -m venv .venv
 python -m pip install -r requirements.txt
 python manage.py migrate
 python manage.py seed_demo_data
+python manage.py createsuperuser
 python manage.py runserver
 ```
 
 Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). The demo uses a local `db.sqlite3` and does not require PostgreSQL, Node.js, or the existing API to run.
+
+Visitors can browse listings without an account. Create an account on the site to reserve food and view or cancel only your own reservations. Sign in with the superuser created above to manage listings, recipients, all reservations, and pickups. Other accounts cannot access those staff actions.
 
 To run the focused workflow tests:
 
@@ -30,9 +33,9 @@ To start over with an empty local demo database, stop the server and remove only
 
 - Reserve a listing with a recipient name, email, quantity, and pickup time.
 - The server checks that the chosen pickup time is in the future and inside the listing's pickup window, and checks current stock before creating the reservation.
-- Review reservations on the home page and open any reservation for its details and pickup code. Active reservations can be edited or permanently deleted; deleting one restores its stock.
-- An active reservation can be marked picked up at the pickup desk (with its pickup code), cancelled, or no-show. Cancelling returns the reserved quantity to the listing. Completed/cancelled/no-show records are retained as history.
-- Use **Manage data** to create, read, update, and delete listings, recipients, and active reservations. Listings or recipients linked to reservation history cannot be deleted. Listing edits preserve allocated stock and cannot reduce total stock below reserved/picked-up quantities.
+- Signed-in recipients see only reservations created by their account; their registered email is used for the recipient profile. They can edit or cancel their own active reservations.
+- Staff can review all reservations, permanently delete eligible active reservations, and mark pickups with the reservation code. Only staff can manage listings and recipients or mark no-shows. Cancelling returns the reserved quantity to the listing. Completed/cancelled/no-show records are retained as history.
+- Use **Manage data** (staff only) to create, read, update, and delete listings, recipients, and active reservations. Listings or recipients linked to reservation history cannot be deleted. Listing edits preserve allocated stock and cannot reduce total stock below reserved/picked-up quantities.
 - Listings have a per-unit KES price. A reservation total is the unit price multiplied by its quantity, and the price is snapshotted when the reservation is created.
 - Payments support M-Pesa Daraja STK Push, Pesapal-hosted card/available mobile-money checkout, and cash on delivery. Payment records are verified against the provider before an online reservation can be picked up. M-Pesa requires a whole-KES total.
 - Three future-dated sample listings are available from the `seed_demo_data` command.
@@ -67,7 +70,24 @@ The checkout code is configured for **live** Kenya/KES payments. Real transactio
 
 Pesapal handles card entry on its hosted checkout page; card details are never collected by this app. Available payment methods depend on the merchant account. M-Pesa prompts the entered Kenyan phone through STK Push. Cash on delivery is recorded as paid when staff completes pickup with the reservation code. Do not use real charges until you have tested the deployed callbacks and confirmed your merchant setup with each provider.
 
-The management pages are intended for a local demonstration and do not implement user authentication or authorization. Do not expose this development server publicly.
+## Render deployment
+
+The repository includes a Render Blueprint in `..\render.yaml` for the Django service. It builds from the repository root so Django can collect the unchanged images from `client\public\`, turns off debug mode, generates a Django secret, uses WhiteNoise for static files, requires a PostgreSQL `DATABASE_URL`, and runs migrations before starting Gunicorn. Local development continues to use SQLite.
+
+1. Push the repository to GitHub and create a Render **Blueprint** from it. Review the service and any plan or database costs before provisioning.
+2. Create or select a persistent Render PostgreSQL database, then set the Django service's `DATABASE_URL` to that database's **internal** connection URL. The service will fail fast rather than silently using temporary SQLite if this is missing.
+3. Confirm the generated public hostname matches `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, and `PAYMENT_PUBLIC_BASE_URL` in the Blueprint; adjust these values if the service name/domain changes.
+4. After the first successful deploy, open the service's Shell and run:
+
+   ```sh
+   python manage.py createsuperuser
+   ```
+
+   Use that staff account for listing, recipient, and pickup management. Public visitors can sign up from the site to make reservations.
+
+5. To enable live payments, configure the approved provider credentials as Render environment secrets (`MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`, and/or `PESAPAL_CONSUMER_KEY`, `PESAPAL_CONSUMER_SECRET`, `PESAPAL_IPN_ID`). Never put merchant credentials in `render.yaml` or Git. Register the live Pesapal IPN only after the deployed HTTPS callback URL is final.
+
+The app does not send account verification or password-reset email. Treat recipient email addresses as contact details rather than proof of identity, and arrange a trusted mail provider/verification flow before relying on accounts for high-value or sensitive use. Payment credentials and a persistent database must be configured separately; the Blueprint does not create chargeable external resources automatically.
 
 ## Verify every original image
 

@@ -64,29 +64,32 @@
         <div class="empty-state text-center p-5">
           <h3 class="h5">Nothing on the shelf just yet</h3>
           <p class="text-secondary">New listings will show up here as soon as they’re shared.</p>
-          <a class="btn btn-outline-success" href="{% url 'reservations:listing_create' %}">Post the first listing</a>
+          {% if user.is_staff %}
+            <a class="btn btn-outline-success" href="{% url 'reservations:listing_create' %}">Post the first listing</a>
+          {% endif %}
         </div>
       </div>
     {% endfor %}
   </div>
 </section>
 
+{% if user.is_authenticated %}
 <section class="container pb-5">
   <div class="home-section-heading d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
     <div>
-      <p class="eyebrow mb-1">Your pickup plans</p>
+      <p class="eyebrow mb-1">{% if user.is_staff %}Community activity{% else %}Your pickup plans{% endif %}</p>
       <h2 class="h2 mb-0">Reservations</h2>
     </div>
     <span class="text-secondary small">{{ reservations|length }} reservation{{ reservations|length|pluralize }}</span>
   </div>
   <div class="table-responsive rounded-4 border bg-white">
     <table class="table align-middle mb-0">
-      <thead><tr><th>Food</th><th>Recipient</th><th>Quantity</th><th>Pickup</th><th>Status</th><th></th></tr></thead>
+      <thead><tr><th>Food</th>{% if user.is_staff %}<th>Recipient</th>{% endif %}<th>Quantity</th><th>Pickup</th><th>Status</th><th></th></tr></thead>
       <tbody>
         {% for reservation in reservations %}
           <tr>
             <td class="fw-semibold">{{ reservation.listing.title }}</td>
-            <td>{{ reservation.recipient.name }}</td>
+            {% if user.is_staff %}<td>{{ reservation.recipient.name }}</td>{% endif %}
             <td>{{ reservation.quantity_claimed }} {{ reservation.listing.unit }}</td>
             <td>{{ reservation.pickup_at|date:"M j, g:i A" }}</td>
             <td><span class="badge status-badge status-{{ reservation.status|lower }}">{{ reservation.get_status_display }}</span></td>
@@ -101,13 +104,25 @@
             </td>
           </tr>
         {% empty %}
-          <tr><td class="text-secondary text-center py-4" colspan="6">No reservations yet. Choose a listing above to plan a pickup.</td></tr>
+          <tr><td class="text-secondary text-center py-4" colspan="{% if user.is_staff %}6{% else %}5{% endif %}">No reservations yet. Choose a listing above to plan a pickup.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </section>
+{% else %}
+<section class="container pb-5">
+  <div class="empty-state text-center p-4 p-md-5">
+    <p class="eyebrow mb-1">Your pickup plans</p>
+    <h2 class="h3">Sign in to manage your reservations</h2>
+    <p class="text-secondary">Create an account to reserve food and keep your pickup details private.</p>
+    <a class="btn btn-success me-2" href="{% url 'reservations:signup' %}">Create account</a>
+    <a class="btn btn-outline-success" href="{% url 'reservations:login' %}">Sign in</a>
+  </div>
+</section>
+{% endif %}
 
+{% if user.is_staff %}
 <section class="pickup-desk" id="pickup-desk">
   <div class="container pickup-desk-inner">
     <p class="eyebrow mb-1">Pickup desk</p>
@@ -129,4 +144,5 @@
     </form>
   </div>
 </section>
+{% endif %}
 {% endblock %}
