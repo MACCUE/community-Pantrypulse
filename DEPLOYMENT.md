@@ -6,7 +6,7 @@ PantryPulse has not been deployed to Render yet. The root [`render.yaml`](render
 
 ## Resources and cost
 
-The Blueprint uses the smallest always-on web plan and persistent PostgreSQL plan currently available: `0.5c-512mb` for the web service and `0.1c-256mb` for the database, both in Frankfurt. Render currently lists these at about **$7/month** and **$6/month**, respectively. Render will show the plan and billing details in the Blueprint review before provisioning; check that screen before approving. The free web service sleeps when idle, and free Postgres expires after 30 days, so neither is configured for this deployment.
+The Blueprint uses the smallest always-on web plan and persistent PostgreSQL plan currently available: `0.5c-512mb` for the web service and `0.1c-256mb` for the database, both in Frankfurt. The database starts with 1 GB of storage. At current Render rates that is about **$13.30/month** total: $7 for the web service, $6 for database compute, and $0.30 for database storage. More storage or usage can increase the bill. Render shows the plan and billing details in the Blueprint review before provisioning; check that screen before approving. The free web service sleeps when idle, and free Postgres expires after 30 days, so neither is configured for this deployment.
 
 ## Create the Blueprint
 

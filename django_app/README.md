@@ -78,7 +78,7 @@ Pesapal handles card entry on its hosted checkout page; card details are never c
 **The app has not been deployed to Render yet.** The root `render.yaml` defines the Django web service and a persistent PostgreSQL database. It builds from the repository root so Django can collect images from `client\public\`, turns off debug mode, generates Django and webhook secrets, links the database URL, runs migrations, and starts Gunicorn on Render's assigned port. Local development continues to use SQLite.
 
 1. Push the repository to GitHub and create a Render **Blueprint** from it.
-2. Review the planned web service and database. The configured minimum always-on plans are currently about $13/month combined; confirm Render's displayed billing details before you approve provisioning.
+2. Review the planned web service and database. The configured plans with 1 GB of database storage are currently about $13.30/month combined; storage can be expanded later at additional cost. Confirm Render's displayed billing details before you approve provisioning.
 3. The Blueprint expects the public hostname `community-pantrypulse-django.onrender.com`. Update the allowed host, CSRF origin, and payment callback origin if the service name or domain changes.
 4. After the first successful deploy, open the service's Shell and run:
 

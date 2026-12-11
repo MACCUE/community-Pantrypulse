@@ -34,4 +34,5 @@ databases:
     databaseName: pantrypulse
     user: pantrypulse
     plan: 0.1c-256mb
+    diskSizeGB: 1
     region: frankfurt
