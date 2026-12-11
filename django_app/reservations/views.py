@@ -92,6 +92,10 @@ def reservation_list(request):
             "listings": listings,
             "reservations": reservations,
             "pickup_form": pickup_form,
+            "show_account_notice": (
+                request.GET.get("account_notice") == "1"
+                and not request.user.is_authenticated
+            ),
         },
     )
 

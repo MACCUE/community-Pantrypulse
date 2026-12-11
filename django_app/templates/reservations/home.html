@@ -30,6 +30,13 @@
 </header>
 
 <section class="container py-5" id="available-food">
+  {% if show_account_notice %}
+    <div class="alert alert-info mb-4" role="status" aria-live="polite">
+      <strong>Welcome!</strong> You can browse listings without an account. To reserve food or share a listing, please
+      <a href="{% url 'reservations:login' %}" class="alert-link">sign in</a>
+      or <a href="{% url 'reservations:signup' %}" class="alert-link">create a free account</a>.
+    </div>
+  {% endif %}
   <div class="home-section-heading d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
     <div>
       <p class="eyebrow mb-1">On the community shelf</p>

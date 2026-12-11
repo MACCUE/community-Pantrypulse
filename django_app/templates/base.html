@@ -127,7 +127,7 @@
               <h2 class="h2 fw-bold" id="welcomeModalTitle">Good food deserves another table.</h2>
               <p class="text-secondary mt-3 mb-4">Browse food shared nearby, reserve what you need, and arrange a pickup. Have extras? Share them with your community.</p>
               <div class="welcome-actions">
-                <a class="btn btn-success btn-lg" href="{% url 'reservations:home' %}#available-food" data-bs-dismiss="modal">Browse available food</a>
+                <a class="btn btn-success btn-lg" href="{% url 'reservations:home' %}?account_notice=1#available-food" data-bs-dismiss="modal">Browse available food</a>
                 <a class="btn btn-outline-success btn-lg" href="{% url 'reservations:signup' %}">Create a free account</a>
               </div>
               <p class="welcome-signin mb-0">Already have an account? <a href="{% url 'reservations:login' %}">Sign in</a></p>
