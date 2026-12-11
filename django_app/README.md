@@ -1,6 +1,6 @@
-# PantryPulse Django Demo
+# PantryPulse Django App
 
-A focused Django port of PantryPulse's reservations, listings, and recipients. It uses SQLite for local data, includes a pickup desk and payment-method footer design, and serves the original, unchanged image files directly from `..\client\public\` through Django static files.
+This is the primary PantryPulse application. It uses Django for accounts, listings, reservations, staff management, pickup operations, and payment workflows. It uses SQLite for local development and serves the existing image assets from `..\client\public\` through Django static files.
 
 ## Run on Windows PowerShell
 
@@ -17,7 +17,7 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). The demo uses a local `db.sqlite3` and does not require PostgreSQL, Node.js, or the existing API to run.
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). Local development uses `db.sqlite3`; PostgreSQL, Node.js, and the separate React/NestJS implementation are not required to run Django.
 
 Visitors can browse listings without an account. Create an account on the site to reserve food and view or cancel only your own reservations. Sign in with the superuser created above to manage listings, recipients, all reservations, and pickups. Other accounts cannot access those staff actions.
 
@@ -27,7 +27,7 @@ To run the focused workflow tests:
 python manage.py test reservations
 ```
 
-To start over with an empty local demo database, stop the server and remove only `django_app\db.sqlite3`, then run the migration and seed commands again.
+To start over with an empty local database, stop the server and remove only `django_app\db.sqlite3`, then run the migration and seed commands again.
 
 ## Workflow
 
@@ -72,7 +72,7 @@ Pesapal handles card entry on its hosted checkout page; card details are never c
 
 ## Render deployment
 
-The repository includes a Render Blueprint in `..\render.yaml` for the Django service. It builds from the repository root so Django can collect the unchanged images from `client\public\`, turns off debug mode, generates a Django secret, uses WhiteNoise for static files, requires a PostgreSQL `DATABASE_URL`, and runs migrations before starting Gunicorn. Local development continues to use SQLite.
+**The app has not been deployed to Render yet.** The repository includes a proposed Render Blueprint in `..\render.yaml` for the Django service. It builds from the repository root so Django can collect the unchanged images from `client\public\`, turns off debug mode, generates a Django secret, uses WhiteNoise for static files, requires a PostgreSQL `DATABASE_URL`, and runs migrations before starting Gunicorn. Local development continues to use SQLite.
 
 1. Push the repository to GitHub and create a Render **Blueprint** from it. Review the service and any plan or database costs before provisioning.
 2. Create or select a persistent Render PostgreSQL database, then set the Django service's `DATABASE_URL` to that database's **internal** connection URL. The service will fail fast rather than silently using temporary SQLite if this is missing.
@@ -120,4 +120,4 @@ Asset URLs:
 - `/static/produce-sharing.svg`
 - `/static/vegetable-crate.svg`
 
-The repository's original React app can still use its existing root-relative image paths; the Django app's static URL mapping does not move or alter those files.
+The separate React implementation can still use its existing root-relative image paths; the Django app's static URL mapping does not move or alter those files.

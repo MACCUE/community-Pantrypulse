@@ -1,110 +1,45 @@
-# Deployment Guide
+# Django deployment guide
 
-## Current status
+## Deployment status
 
-The production frontend and API are deployed on Render, with PostgreSQL hosted by Neon. The deployment uses free tiers and may sleep when inactive.
+PantryPulse has **not** been deployed to Render. This guide describes the deployment configuration in [`render.yaml`](render.yaml) and the steps to deploy it. It does not represent a live or verified service. There are no production URLs to check yet.
 
-- Frontend: https://pantrypulse-web.onrender.com
-- API: https://pantrypulse-api-29co.onrender.com
-- Health: https://pantrypulse-api-29co.onrender.com/health
+The Render Blueprint defines one Django web service. It does not provision a database automatically: a persistent PostgreSQL database must be created or selected and connected before the service can start. Review current provider plans and costs before provisioning resources.
 
-The deployed health, listings, and impact-summary endpoints returned HTTP 200, and requests from the frontend origin were allowed by CORS. A clearly labeled demo donor, recipient, and produce listing were created with reserved `.invalid` email addresses; the one-unit listing was reserved and completed. The API now reports one completed demo pickup, 0.5 kg saved, and 2 meals equivalent. These are demonstration metrics, not real community impact. The listing is claimed with no quantity remaining. The dashboard screenshot is in `docs/screenshots/pantrypulse-dashboard.png`; a fresh live donor-registration screenshot is in `docs/screenshots/pantrypulse-profile-registration.png`. The registration screenshot shows the form only and does not create a profile or demonstrate a completed listing transaction.
+## Application and assets
 
-The web UI now creates donor or recipient profiles and uses API-generated IDs automatically. Profiles are browser-local and do not have password sign-in or verified email; this is profile registration, not production authentication.
+The application intended for deployment is the Django project in `django_app/`. Render is configured to build from the repository root, install `django_app/requirements.txt`, collect static files, apply database migrations, and start Gunicorn. Django serves the existing images from `client/public/` using its static files configuration. The separate React/NestJS implementation is not part of this deployment.
 
-![PantryPulse dashboard](docs/screenshots/pantrypulse-dashboard.png)
+## Prepare Render
 
-![Live PantryPulse donor profile registration form](docs/screenshots/pantrypulse-profile-registration.png)
+1. Push the repository to GitHub and create a Render Blueprint from it.
+2. Create or select a persistent PostgreSQL database. Set the Django service's `DATABASE_URL` to that database's internal connection URL.
+3. Review the generated Django service hostname. Update `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, and `PAYMENT_PUBLIC_BASE_URL` in `render.yaml` if the hostname differs from the configured value.
+4. Confirm Render sets `DJANGO_DEBUG=false` and generates `DJANGO_SECRET_KEY` and `PAYMENT_WEBHOOK_SECRET`. Keep payment provider credentials in Render environment secrets, never in Git.
+5. Deploy and inspect the build and runtime logs. The configured start command runs migrations before starting Gunicorn.
+6. After a successful deployment, use the Render Shell to create a staff account:
 
-The steps below apply to any host that supports a Node.js service, PostgreSQL, and static-site hosting.
-
-## Deploy the API
-
-1. Provision a PostgreSQL database and a Node.js 20+ application service with the repository as its source.
-2. Set the API service's working directory to the repository root.
-3. Configure these environment variables in the host:
-
-   ```text
-   DATABASE_URL=<production-postgresql-url>
-   CORS_ORIGINS=<exact-deployed-frontend-origin>
-   PORT=<port-provided-by-host>
-   OBSERVE_APP_KEY=<optional>
-   OBSERVE_APP_SECRET=<optional>
+   ```sh
+   python manage.py createsuperuser
    ```
 
-4. Configure the API build command:
+7. Verify the public site, sign-in, static images, reservation workflow, and staff pickup desk before announcing the deployment.
 
-   ```bash
-   npm install && npx prisma generate && npm run build
-   ```
+## Environment settings
 
-5. Configure the start command as:
-
-   ```bash
-   npm run start:prod
-   ```
-
-   `start:prod` runs `prisma migrate deploy` before starting the compiled API.
-6. Deploy and verify `https://<api-host>/health` returns:
-
-   ```json
-   {"status":"ok","service":"pantrypulse-api"}
-   ```
-
-## Frontend deployment
-
-1. Set `VITE_API_URL=https://<api-host>` in the frontend build environment.
-2. Build the client:
-
-   ```bash
-   cd client
-   npm install
-   npm run build
-   ```
-
-3. Configure a static-site host to use `client` as its project/root directory, `npm run build` as its build command, and `dist` as its publish directory.
-4. Configure the SPA fallback/rewrite to serve `index.html`.
-5. Verify:
-   - The deployed root URL renders the PantryPulse dashboard
-   - The API `/health` endpoint responds successfully
-   - Listings and impact totals load
-   - Reservation and pickup completion calls succeed
-
-## CORS
-
-Set `CORS_ORIGINS` to the exact deployed frontend origin. Separate multiple origins with commas:
+The Blueprint supplies the Django production settings and expects `DATABASE_URL` to be configured. For online payments, configure only the provider credentials for approved merchant accounts:
 
 ```text
-CORS_ORIGINS=https://pantrypulse.example.com,https://www.pantrypulse.example.com
+PESAPAL_CONSUMER_KEY
+PESAPAL_CONSUMER_SECRET
+PESAPAL_IPN_ID
+MPESA_CONSUMER_KEY
+MPESA_CONSUMER_SECRET
+MPESA_SHORTCODE
+MPESA_PASSKEY
+MPESA_TRANSACTION_TYPE
 ```
 
-Do not use a trailing slash in origin values.
+Register the Pesapal IPN only after the public HTTPS URL is final. Test provider callbacks in the deployed environment before accepting real transactions. Cash on delivery does not require online payment credentials.
 
-## Database migrations
-
-If migrations need to be run separately, use the production `DATABASE_URL`:
-
-```bash
-npx prisma migrate deploy
-```
-
-## Verification checklist
-
-- [x] API health endpoint returns HTTP 200
-- [x] `DATABASE_URL` connects successfully
-- [x] Prisma migrations complete
-- [ ] Frontend loads and calls the deployed API
-- [x] CORS permits the frontend origin
-- [x] Listing creation succeeds
-- [x] Reservation decrements stock
-- [x] Pickup completion creates impact data
-- [x] Impact summary updates
-- [ ] Screenshots of the deployed app are captured and linked in the README
-
-## Common issues
-
-- **API crashes at startup:** verify `DATABASE_URL` and run `npx prisma generate`.
-- **CORS error:** add the exact frontend origin to `CORS_ORIGINS`.
-- **Deep links return 404:** enable the static-host SPA rewrite.
-- **Database schema mismatch:** run `npx prisma migrate deploy`.
-- **No impact data:** only completed reservations create impact logs.
+See [`django_app/README.md`](django_app/README.md) for the application setup, payment configuration, and local checks.

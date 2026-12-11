@@ -4,4 +4,4 @@ Add one row for each team member. Record only work that person personally comple
 
 | Team member | Contributions |
 |---|---|
-| Ursula | Designed and implemented the NestJS/Prisma domain model, listing and reservation services, atomic stock handling, pickup verification, impact aggregation, unit and e2e tests, React frontend, project documentation, and deployment instructions. |
+| Ursula | Built the PantryPulse Django application, including listing and reservation workflows, staff management, pickup verification, payment integrations, tests, project documentation, and Render deployment configuration. |
