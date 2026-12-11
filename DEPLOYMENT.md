@@ -2,44 +2,32 @@
 
 ## Deployment status
 
-PantryPulse has **not** been deployed to Render. This guide describes the deployment configuration in [`render.yaml`](render.yaml) and the steps to deploy it. It does not represent a live or verified service. There are no production URLs to check yet.
+PantryPulse has not been deployed to Render yet. The root [`render.yaml`](render.yaml) is the deployment Blueprint for the Django app and its PostgreSQL database. The app will become public after the Blueprint is connected to the GitHub repository, its plan is approved, and the first build succeeds.
 
-The Render Blueprint defines one Django web service. It does not provision a database automatically: a persistent PostgreSQL database must be created or selected and connected before the service can start. Review current provider plans and costs before provisioning resources.
+## Resources and cost
 
-## Application and assets
+The Blueprint uses the smallest always-on web plan and persistent PostgreSQL plan currently available: `0.5c-512mb` for the web service and `0.1c-256mb` for the database, both in Frankfurt. Render currently lists these at about **$7/month** and **$6/month**, respectively. Render will show the plan and billing details in the Blueprint review before provisioning; check that screen before approving. The free web service sleeps when idle, and free Postgres expires after 30 days, so neither is configured for this deployment.
 
-The application intended for deployment is the Django project in `django_app/`. Render is configured to build from the repository root, install `django_app/requirements.txt`, collect static files, apply database migrations, and start Gunicorn. Django serves the existing images from `client/public/` using its static files configuration. The separate React/NestJS implementation is not part of this deployment.
+## Create the Blueprint
 
-## Prepare Render
-
-1. Push the repository to GitHub and create a Render Blueprint from it.
-2. Create or select a persistent PostgreSQL database. Set the Django service's `DATABASE_URL` to that database's internal connection URL.
-3. Review the generated Django service hostname. Update `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, and `PAYMENT_PUBLIC_BASE_URL` in `render.yaml` if the hostname differs from the configured value.
-4. Confirm Render sets `DJANGO_DEBUG=false` and generates `DJANGO_SECRET_KEY` and `PAYMENT_WEBHOOK_SECRET`. Keep payment provider credentials in Render environment secrets, never in Git.
-5. Deploy and inspect the build and runtime logs. The configured start command runs migrations before starting Gunicorn.
-6. After a successful deployment, use the Render Shell to create a staff account:
+1. Push the repository to GitHub and create a Render account or sign in.
+2. In Render, choose **New + → Blueprint**, connect `MACCUE/community-Pantrypulse`, and select `main`.
+3. Review the planned web service and database. Confirm the region and recurring costs before approving the Blueprint.
+4. Approve the plan to provision the resources and start the first deploy. The Blueprint generates `DJANGO_SECRET_KEY` and `PAYMENT_WEBHOOK_SECRET`, links `DATABASE_URL` to the PostgreSQL service, collects static files, applies migrations, and starts Gunicorn on Render's assigned port.
+5. Wait for the service health check at `/` to pass. The initial site URL is `https://community-pantrypulse-django.onrender.com`.
+6. In the service shell, create a staff account:
 
    ```sh
+   cd django_app
    python manage.py createsuperuser
    ```
 
-7. Verify the public site, sign-in, static images, reservation workflow, and staff pickup desk before announcing the deployment.
+7. Sign in and confirm **My listings** appears in the header. Staff accounts also see **Manage** and the pickup desk.
 
-## Environment settings
+## Payments
 
-The Blueprint supplies the Django production settings and expects `DATABASE_URL` to be configured. For online payments, configure only the provider credentials for approved merchant accounts:
+The deployed app remains configured for the M-Pesa/Pesapal sandbox. This allows development without initiating live charges. To test Daraja callbacks, add sandbox credentials in the Render service environment. For real payments, Safaricom and Pesapal merchant accounts must be approved and live credentials must be configured as Render secrets. Change `PAYMENT_ENVIRONMENT` to `live` only after completing provider approval and callback testing.
 
-```text
-PESAPAL_CONSUMER_KEY
-PESAPAL_CONSUMER_SECRET
-PESAPAL_IPN_ID
-MPESA_CONSUMER_KEY
-MPESA_CONSUMER_SECRET
-MPESA_SHORTCODE
-MPESA_PASSKEY
-MPESA_TRANSACTION_TYPE
-```
+Payment credentials must not be committed to Git or pasted into chat. `PAYMENT_PUBLIC_BASE_URL` is set to the deployed HTTPS origin in the Blueprint; register the Pesapal IPN only after the final public hostname is confirmed.
 
-Register the Pesapal IPN only after the public HTTPS URL is final. Test provider callbacks in the deployed environment before accepting real transactions. Cash on delivery does not require online payment credentials.
-
-See [`django_app/README.md`](django_app/README.md) for the application setup, payment configuration, and local checks.
+See [`django_app/README.md`](django_app/README.md) for local setup, account workflow, and payment environment variables.

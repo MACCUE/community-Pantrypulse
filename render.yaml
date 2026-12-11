@@ -2,8 +2,10 @@ services:
   - type: web
     name: community-pantrypulse-django
     runtime: python
+    plan: 0.5c-512mb
+    region: frankfurt
     buildCommand: pip install -r django_app/requirements.txt && python django_app/manage.py collectstatic --no-input
-    startCommand: cd django_app && python manage.py migrate --noinput && gunicorn pantrypulse_django.wsgi:application
+    startCommand: cd django_app && python manage.py migrate --noinput && gunicorn pantrypulse_django.wsgi:application --bind 0.0.0.0:$PORT
     healthCheckPath: /
     envVars:
       - key: PYTHON_VERSION
@@ -13,12 +15,23 @@ services:
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: community-pantrypulse-db
+          property: connectionString
       - key: DJANGO_ALLOWED_HOSTS
         value: community-pantrypulse-django.onrender.com
       - key: DJANGO_CSRF_TRUSTED_ORIGINS
         value: https://community-pantrypulse-django.onrender.com
+      - key: PAYMENT_ENVIRONMENT
+        value: sandbox
       - key: PAYMENT_PUBLIC_BASE_URL
         value: https://community-pantrypulse-django.onrender.com
       - key: PAYMENT_WEBHOOK_SECRET
         generateValue: true
+
+databases:
+  - name: community-pantrypulse-db
+    databaseName: pantrypulse
+    user: pantrypulse
+    plan: 0.1c-256mb
+    region: frankfurt

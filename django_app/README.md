@@ -75,22 +75,22 @@ Pesapal handles card entry on its hosted checkout page; card details are never c
 
 ## Render deployment
 
-**The app has not been deployed to Render yet.** The repository includes a proposed Render Blueprint in `..\render.yaml` for the Django service. It builds from the repository root so Django can collect the unchanged images from `client\public\`, turns off debug mode, generates a Django secret, uses WhiteNoise for static files, requires a PostgreSQL `DATABASE_URL`, and runs migrations before starting Gunicorn. Local development continues to use SQLite.
+**The app has not been deployed to Render yet.** The root `render.yaml` defines the Django web service and a persistent PostgreSQL database. It builds from the repository root so Django can collect images from `client\public\`, turns off debug mode, generates Django and webhook secrets, links the database URL, runs migrations, and starts Gunicorn on Render's assigned port. Local development continues to use SQLite.
 
-1. Push the repository to GitHub and create a Render **Blueprint** from it. Review the service and any plan or database costs before provisioning.
-2. Create or select a persistent Render PostgreSQL database, then set the Django service's `DATABASE_URL` to that database's **internal** connection URL. The service will fail fast rather than silently using temporary SQLite if this is missing.
-3. Confirm the generated public hostname matches `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, and `PAYMENT_PUBLIC_BASE_URL` in the Blueprint; adjust these values if the service name/domain changes.
+1. Push the repository to GitHub and create a Render **Blueprint** from it.
+2. Review the planned web service and database. The configured minimum always-on plans are currently about $13/month combined; confirm Render's displayed billing details before you approve provisioning.
+3. The Blueprint expects the public hostname `community-pantrypulse-django.onrender.com`. Update the allowed host, CSRF origin, and payment callback origin if the service name or domain changes.
 4. After the first successful deploy, open the service's Shell and run:
 
    ```sh
    python manage.py createsuperuser
    ```
 
-   Use that staff account for listing, recipient, and pickup management. Public visitors can sign up from the site to make reservations.
+   Use that staff account for all-listing, recipient, and pickup management. Signed-in users can manage their own listings through **My listings**.
 
 5. To enable live payments, configure the approved provider credentials as Render environment secrets (`MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`, and/or `PESAPAL_CONSUMER_KEY`, `PESAPAL_CONSUMER_SECRET`, `PESAPAL_IPN_ID`). Never put merchant credentials in `render.yaml` or Git. Register the live Pesapal IPN only after the deployed HTTPS callback URL is final.
 
-The app does not send account verification or password-reset email. Treat recipient email addresses as contact details rather than proof of identity, and arrange a trusted mail provider/verification flow before relying on accounts for high-value or sensitive use. Payment credentials and a persistent database must be configured separately; the Blueprint does not create chargeable external resources automatically.
+The deployed app defaults to sandbox payment mode. Add sandbox credentials as service environment values to test M-Pesa callbacks. The app does not send account verification or password-reset email. Treat recipient email addresses as contact details rather than proof of identity, and arrange a trusted mail provider/verification flow before relying on accounts for high-value or sensitive use.
 
 ## Verify every original image
 
