@@ -22,7 +22,8 @@
               {% for radio in form.method %}
                 <label class="payment-choice" for="{{ radio.id_for_label }}">
                   {{ radio.tag }}<span>{{ radio.choice_label }}</span>
-                  {% if radio.choice_label == "Card or Airtel Money" %}<small>Visa, Mastercard and available mobile money</small>{% endif %}
+                  {% if radio.choice_label == "Card or Airtel Money" %}<small>Visa, Mastercard and available mobile money through Pesapal</small>{% endif %}
+                  {% if radio.choice_label == "M-Pesa STK Push" %}<small>We will send a payment prompt to the Kenyan number below.</small>{% endif %}
                 </label>
               {% endfor %}
               {% for error in form.method.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}

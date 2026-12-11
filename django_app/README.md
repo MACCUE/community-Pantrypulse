@@ -42,7 +42,7 @@ To start over with an empty local database, stop the server and remove only `dja
 
 ## Configure online payments
 
-The checkout code is configured for **live** Kenya/KES payments. Real transactions cannot start until your Pesapal and/or Safaricom merchant account is approved, credentials are set locally, and the app is deployed at a publicly reachable HTTPS URL. Never share merchant keys in chat or commit them.
+The checkout supports Kenya/KES payments through M-Pesa Daraja, Pesapal, and cash on delivery. It defaults to the provider sandbox so local development does not accidentally initiate live charges. Live transactions require an approved merchant account, live credentials, and a deployed public HTTPS callback URL. Never share merchant keys in chat or commit them.
 
 1. Copy the example environment file and fill in the credentials from your merchant accounts:
 
@@ -50,7 +50,7 @@ The checkout code is configured for **live** Kenya/KES payments. Real transactio
    Copy-Item .env.example .env
    ```
 
-   Set `PAYMENT_PUBLIC_BASE_URL` to the app's public HTTPS origin and set a long random `PAYMENT_WEBHOOK_SECRET`. For M-Pesa, provide the Daraja consumer key/secret, shortcode and passkey. `MPESA_TRANSACTION_TYPE` must match that shortcode: `CustomerPayBillOnline` for PayBill or `CustomerBuyGoodsOnline` for a Till.
+   Keep `PAYMENT_ENVIRONMENT=sandbox` while testing. Set `PAYMENT_PUBLIC_BASE_URL` to the app's public HTTPS origin and set a long random `PAYMENT_WEBHOOK_SECRET`. For M-Pesa sandbox STK Push, provide the sandbox Daraja consumer key/secret, shortcode and passkey. `MPESA_TRANSACTION_TYPE` must match that shortcode: `CustomerPayBillOnline` for PayBill or `CustomerBuyGoodsOnline` for a Till. Only set `PAYMENT_ENVIRONMENT=live` after the Safaricom merchant account is approved and live credentials are configured.
 
 2. For Pesapal, register the IPN URL after the public deployment is ready:
 

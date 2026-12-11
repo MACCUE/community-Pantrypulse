@@ -14,6 +14,44 @@ document.querySelectorAll('.status-update-form').forEach((form) => {
   updatePickupCodeRequirement();
 });
 
+const manageSectionLinks = Array.from(
+  document.querySelectorAll('.manage-sidebar-link'),
+);
+
+if (manageSectionLinks.length) {
+  const setActiveManageLink = (sectionId) => {
+    manageSectionLinks.forEach((link) => {
+      const active = link.hash === `#${sectionId}`;
+      link.classList.toggle('is-active', active);
+      if (active) {
+        link.setAttribute('aria-current', 'location');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+  };
+
+  const initialSection = window.location.hash.slice(1);
+  setActiveManageLink(
+    manageSectionLinks.some((link) => link.hash === `#${initialSection}`)
+      ? initialSection
+      : manageSectionLinks[0].hash.slice(1),
+  );
+
+  manageSectionLinks.forEach((link) => {
+    link.addEventListener('click', () => {
+      setActiveManageLink(link.hash.slice(1));
+    });
+  });
+
+  window.addEventListener('hashchange', () => {
+    const sectionId = window.location.hash.slice(1);
+    if (manageSectionLinks.some((link) => link.hash === `#${sectionId}`)) {
+      setActiveManageLink(sectionId);
+    }
+  });
+}
+
 const backgroundPhotos = Array.from(
   document.querySelectorAll('.site-background img'),
 );

@@ -11,6 +11,7 @@ The primary application is the Django project in [`django_app/`](./django_app/).
 - Recipient account registration and sign-in
 - Public browsing of available food listings
 - Staff management of listings, recipients, reservations, and pickup operations
+- Manage page with section navigation and quick actions for staff
 - Reservations with quantity and pickup-window validation
 - Transaction-protected stock updates; cancellations return stock to the listing
 - Pickup verification using a reservation code
@@ -28,7 +29,7 @@ Recipient accounts use Django's built-in authentication. The app does not curren
 | Web application | Django 5.2, Python |
 | Pages and assets | Django templates, CSS, JavaScript, WhiteNoise |
 | Database | SQLite for local development; PostgreSQL for production |
-| Payment integrations | Safaricom Daraja (M-Pesa), Pesapal |
+| Payment integrations | Safaricom Daraja (M-Pesa sandbox by default), Pesapal |
 | Production server | Gunicorn |
 | Hosting configuration | Render Blueprint (`render.yaml`) |
 

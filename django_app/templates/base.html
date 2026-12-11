@@ -32,7 +32,7 @@
           <a href="{% url 'reservations:home' %}#available-food">Find food</a>
           {% if user.is_staff %}
             <a href="{% url 'reservations:home' %}#pickup-desk">Collection desk</a>
-            <a href="{% url 'reservations:manage' %}">Manage</a>
+            <a class="nav-manage-link" href="{% url 'reservations:manage' %}"{% if request.resolver_match.url_name == 'manage' %} aria-current="page"{% endif %}>Manage</a>
           {% endif %}
           {% if user.is_authenticated %}
             <span class="navbar-text">Hi, {{ user.get_username }}</span>

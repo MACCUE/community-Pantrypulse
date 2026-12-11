@@ -158,7 +158,7 @@ if not DEBUG:
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-PAYMENT_ENVIRONMENT = os.getenv("PAYMENT_ENVIRONMENT", "live").lower()
+PAYMENT_ENVIRONMENT = os.getenv("PAYMENT_ENVIRONMENT", "sandbox").lower()
 PAYMENT_CURRENCY = os.getenv("PAYMENT_CURRENCY", "KES").upper()
 PAYMENT_PUBLIC_BASE_URL = os.getenv("PAYMENT_PUBLIC_BASE_URL", "").rstrip("/")
 
