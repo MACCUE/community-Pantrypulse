@@ -377,10 +377,19 @@ body {
 }
 
 .btn-success {
+  --bs-btn-color: #fff;
   --bs-btn-bg: var(--pantry-green);
   --bs-btn-border-color: var(--pantry-green);
+  --bs-btn-hover-color: #fff;
   --bs-btn-hover-bg: #09583f;
   --bs-btn-hover-border-color: #09583f;
+  --bs-btn-active-color: #fff;
+}
+
+.nav-links a.btn-success,
+.nav-links a.btn-success:hover,
+.nav-links a.btn-success:focus-visible {
+  color: #fff;
 }
 
 .manage-section {
