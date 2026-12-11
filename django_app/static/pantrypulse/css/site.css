@@ -74,43 +74,105 @@ body {
   outline-offset: 3px;
 }
 
-.welcome-mark {
-  width: 3.75rem;
-  height: 3.75rem;
-  object-fit: contain;
+.welcome-modal-dialog {
+  max-width: 31rem;
+}
+
+#welcomeModal .modal-content {
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: #fff;
 }
 
 #welcomeModal.show .modal-dialog {
-  animation: welcome-dice-roll 1.1s cubic-bezier(.2, .8, .2, 1) both;
-  transform-origin: center;
+  animation: welcome-arrive .65s cubic-bezier(.2, .75, .25, 1) both;
 }
 
-@keyframes welcome-dice-roll {
-  0% {
+@keyframes welcome-arrive {
+  from {
     opacity: 0;
-    transform: translate3d(0, -55vh, 0) rotate(-25deg) scale(.55);
+    transform: translate3d(0, 1.25rem, 0) scale(.94);
   }
 
-  28% {
+  to {
     opacity: 1;
-    transform: translate3d(0, -18vh, 0) rotate(75deg) scale(.68);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.welcome-mark-ring {
+  position: relative;
+  display: grid;
+  width: 6.25rem;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  place-items: center;
+  border: 1px solid #d8e9de;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #fff 0, #f2f8f3 64%, #e3efe7 100%);
+  box-shadow: 0 12px 30px rgb(21 53 43 / 12%);
+  animation: welcome-mark-pop .7s cubic-bezier(.2, .75, .25, 1) both;
+}
+
+.welcome-mark-ring::before,
+.welcome-mark-ring::after {
+  position: absolute;
+  inset: -.45rem;
+  border: 1px solid rgb(11 107 82 / 24%);
+  border-radius: 50%;
+  content: "";
+  animation: welcome-pulse 1.8s ease-out .2s infinite;
+  pointer-events: none;
+}
+
+.welcome-mark-ring::after {
+  animation-delay: 1.05s;
+}
+
+.welcome-mark {
+  width: 3.7rem;
+  height: 3.7rem;
+  object-fit: contain;
+}
+
+.welcome-actions {
+  display: grid;
+  gap: .7rem;
+}
+
+.welcome-signin {
+  margin-top: 1.1rem;
+  color: var(--pantry-muted);
+  font-size: .92rem;
+}
+
+.welcome-signin a {
+  color: var(--pantry-green);
+  font-weight: 700;
+  text-underline-offset: .18em;
+}
+
+@keyframes welcome-mark-pop {
+  from {
+    opacity: 0;
+    transform: scale(.72);
   }
 
-  52% {
-    transform: translate3d(0, 0, 0) rotate(205deg) scale(.88);
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
+}
 
-  70% {
-    transform: translate3d(0, -1.5vh, 0) rotate(315deg) scale(1.03);
-  }
-
-  85% {
-    transform: translate3d(0, 0, 0) rotate(350deg) scale(.99);
+@keyframes welcome-pulse {
+  0% {
+    opacity: .75;
+    transform: scale(.78);
   }
 
   100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) rotate(360deg) scale(1);
+    opacity: 0;
+    transform: scale(1.38);
   }
 }
 
@@ -872,7 +934,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .site-background img,
   .background-toggle,
-  #welcomeModal.show .modal-dialog {
+  #welcomeModal.show .modal-dialog,
+  .welcome-mark-ring,
+  .welcome-mark-ring::before,
+  .welcome-mark-ring::after {
     transition: none;
     animation: none;
   }
@@ -883,10 +948,14 @@ body {
     padding: 0 1.5rem .5rem !important;
   }
 
-  .welcome-mark {
-    width: 2.25rem;
-    height: 2.25rem;
+  .welcome-mark-ring {
+    width: 3rem;
     margin-bottom: .5rem !important;
+  }
+
+  .welcome-mark {
+    width: 1.9rem;
+    height: 1.9rem;
   }
 
   #welcomeModalTitle {

@@ -98,5 +98,13 @@ if (backgroundPhotos.length > 1 && backgroundToggle && !prefersReducedMotion.mat
 
 const welcomeModalElement = document.querySelector('#welcomeModal');
 if (welcomeModalElement && window.location.pathname === '/') {
-  bootstrap.Modal.getOrCreateInstance(welcomeModalElement).show();
+  const welcomeSeenKey = 'pantrypulse-welcome-seen';
+  try {
+    if (!window.sessionStorage.getItem(welcomeSeenKey)) {
+      window.sessionStorage.setItem(welcomeSeenKey, 'true');
+      bootstrap.Modal.getOrCreateInstance(welcomeModalElement).show();
+    }
+  } catch {
+    bootstrap.Modal.getOrCreateInstance(welcomeModalElement).show();
+  }
 }
