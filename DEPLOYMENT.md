@@ -2,20 +2,22 @@
 
 ## Deployment status
 
-PantryPulse has not been deployed to Render yet. The root [`render.yaml`](render.yaml) is the deployment Blueprint for the Django app and its PostgreSQL database. The app will become public after the Blueprint is connected to the GitHub repository, its plan is approved, and the first build succeeds.
+PantryPulse has not been deployed to Render yet. The root [`render.yaml`](render.yaml) defines a free Render web service for the Django app. The database is a separate free Neon Postgres project so the Blueprint does not request paid Render instances or a payment card.
 
 ## Resources and cost
 
-The Blueprint uses the smallest always-on web plan and persistent PostgreSQL plan currently available: `0.5c-512mb` for the web service and `0.1c-256mb` for the database, both in Frankfurt. The database starts with 1 GB of storage. At current Render rates that is about **$13.30/month** total: $7 for the web service, $6 for database compute, and $0.30 for database storage. More storage or usage can increase the bill. Render shows the plan and billing details in the Blueprint review before provisioning; check that screen before approving. The free web service sleeps when idle, and free Postgres expires after 30 days, so neither is configured for this deployment.
+This setup is intended for a demo and has no monthly charge within the providers' free limits. Render's free web service sleeps after 15 minutes without traffic and can take about a minute to wake. Its filesystem is temporary, so uploaded listing photos are not durable. Neon Free currently includes 1 GB of database storage and 100 compute hours per month; the database can pause while idle. Check both providers' current limits before relying on the app for real users. Render's own free Postgres expires after 30 days, so this setup uses Neon instead.
 
 ## Create the Blueprint
 
-1. Push the repository to GitHub and create a Render account or sign in.
-2. In Render, choose **New + → Blueprint**, connect `MACCUE/community-Pantrypulse`, and select `main`.
-3. Review the planned web service and database. Confirm the region and recurring costs before approving the Blueprint.
-4. Approve the plan to provision the resources and start the first deploy. The Blueprint generates `DJANGO_SECRET_KEY` and `PAYMENT_WEBHOOK_SECRET`, links `DATABASE_URL` to the PostgreSQL service, collects static files, applies migrations, and starts Gunicorn on Render's assigned port.
+1. Create a free Neon account at [neon.com](https://neon.com/) (the Free plan currently requires no card), then create a Postgres project. Copy its **pooled** connection string from the Neon dashboard. Keep it private.
+2. In Render, choose **New + → Blueprint**, connect `MACCUE/community-Pantrypulse`, and select `main`. If the payment dialog is still open, cancel it, refresh the Blueprint page, and confirm the only resource is a Free web service.
+3. When asked for `DATABASE_URL`, paste the Neon connection string. Keep the `sslmode=require` part and do not commit the URL to Git.
+4. Create the Blueprint and wait for the first build. It generates Django and webhook secrets, collects static files, applies migrations, and starts Gunicorn on Render's assigned port.
 5. Wait for the service health check at `/` to pass. The initial site URL is `https://community-pantrypulse-django.onrender.com`.
-6. In the service shell, create a staff account:
+6. A free Render web service has no dashboard shell. Create the initial staff account with a one-off Django management command in a local shell configured with the same Neon `DATABASE_URL` and Render `DJANGO_SECRET_KEY`.
+
+   For local command access, set `DATABASE_URL` and `DJANGO_SECRET_KEY` from Render's environment values, then run:
 
    ```sh
    cd django_app

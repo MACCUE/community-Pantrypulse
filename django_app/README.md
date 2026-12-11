@@ -75,22 +75,23 @@ Pesapal handles card entry on its hosted checkout page; card details are never c
 
 ## Render deployment
 
-**The app has not been deployed to Render yet.** The root `render.yaml` defines the Django web service and a persistent PostgreSQL database. It builds from the repository root so Django can collect images from `client\public\`, turns off debug mode, generates Django and webhook secrets, links the database URL, runs migrations, and starts Gunicorn on Render's assigned port. Local development continues to use SQLite.
+**The app has not been deployed to Render yet.** The root `render.yaml` defines a free Render web service. Use a free Neon Postgres project for `DATABASE_URL`; the Render Blueprint will ask for this value. It builds from the repository root so Django can collect images from `client\public\`, turns off debug mode, generates Django and webhook secrets, runs migrations, and starts Gunicorn on Render's assigned port. Local development continues to use SQLite.
 
-1. Push the repository to GitHub and create a Render **Blueprint** from it.
-2. Review the planned web service and database. The configured plans with 1 GB of database storage are currently about $13.30/month combined; storage can be expanded later at additional cost. Confirm Render's displayed billing details before you approve provisioning.
-3. The Blueprint expects the public hostname `community-pantrypulse-django.onrender.com`. Update the allowed host, CSRF origin, and payment callback origin if the service name or domain changes.
-4. After the first successful deploy, open the service's Shell and run:
+1. Create a Neon Free Postgres project and copy its pooled connection string with `sslmode=require`.
+2. Create a Render **Blueprint** from the GitHub repository. If Render asks for payment details, cancel and refresh; the Blueprint should contain only the free web service.
+3. Enter the Neon URL as `DATABASE_URL` when Render prompts for it. Do not commit the URL to Git.
+4. The Blueprint expects the public hostname `community-pantrypulse-django.onrender.com`. Update the allowed host, CSRF origin, and payment callback origin if the service name/domain changes.
+5. The free Render service has no dashboard Shell. To create a staff account, set `DATABASE_URL` and `DJANGO_SECRET_KEY` locally to the Render values, then run:
 
    ```sh
    python manage.py createsuperuser
    ```
 
-   Use that staff account for all-listing, recipient, and pickup management. Signed-in users can manage their own listings through **My listings**.
+   Use that staff account for all-listing, recipient, and pickup management. Signed-in users can manage their own listings through **My listings**. Keep the secret values private.
 
-5. To enable live payments, configure the approved provider credentials as Render environment secrets (`MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`, and/or `PESAPAL_CONSUMER_KEY`, `PESAPAL_CONSUMER_SECRET`, `PESAPAL_IPN_ID`). Never put merchant credentials in `render.yaml` or Git. Register the live Pesapal IPN only after the deployed HTTPS callback URL is final.
+6. To enable live payments, configure the approved provider credentials as Render environment secrets (`MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`, and/or `PESAPAL_CONSUMER_KEY`, `PESAPAL_CONSUMER_SECRET`, `PESAPAL_IPN_ID`). Never put merchant credentials in `render.yaml` or Git. Register the live Pesapal IPN only after the deployed HTTPS callback URL is final.
 
-The deployed app defaults to sandbox payment mode. Add sandbox credentials as service environment values to test M-Pesa callbacks. The app does not send account verification or password-reset email. Treat recipient email addresses as contact details rather than proof of identity, and arrange a trusted mail provider/verification flow before relying on accounts for high-value or sensitive use.
+Render's free service sleeps after 15 minutes of inactivity and may take about a minute to wake. Its local filesystem is temporary, so uploaded listing photos can disappear; database records remain in Neon. Neon Free currently includes 1 GB of storage and 100 compute hours monthly. This is suitable for a demo, not production data. The deployed app defaults to sandbox payment mode. Add sandbox credentials as service environment values to test M-Pesa callbacks. The app does not send account verification or password-reset email. Treat recipient email addresses as contact details rather than proof of identity, and arrange a trusted mail provider/verification flow before relying on accounts for high-value or sensitive use.
 
 ## Verify every original image
 

@@ -105,7 +105,7 @@ The reservation tests cover inventory updates, pickup code checks, staff managem
 
 ## Deployment status
 
-**PantryPulse has not been deployed to Render yet.** The repository includes a Render Blueprint in [`render.yaml`](./render.yaml) and setup instructions in [`django_app/README.md`](./django_app/README.md); these describe the planned deployment configuration, not a completed or verified live service. Deployment requires a persistent PostgreSQL database and Django environment settings. Online payments additionally require approved merchant credentials and publicly reachable HTTPS callback URLs.
+**PantryPulse has not been deployed to Render yet.** The repository includes a free demo Blueprint in [`render.yaml`](./render.yaml) and setup instructions in [`django_app/README.md`](./django_app/README.md). The demo uses a free Render web service and a separate Neon Postgres project; free hosting has cold starts and storage limits. Online payments remain in sandbox mode until approved merchant credentials and public HTTPS callbacks are configured.
 
 ## SDG alignment
 
