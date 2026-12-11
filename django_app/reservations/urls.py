@@ -26,6 +26,18 @@ urlpatterns = [
     path("accounts/signup/", views.signup, name="signup"),
     path("pickup/", views.pickup_desk, name="pickup"),
     path("manage/", views.manage_data, name="manage"),
+    path("my-listings/", views.my_listings, name="my_listings"),
+    path("my-listings/new/", views.my_listing_form, name="my_listing_create"),
+    path(
+        "my-listings/<int:pk>/edit/",
+        views.my_listing_form,
+        name="my_listing_edit",
+    ),
+    path(
+        "my-listings/<int:pk>/delete/",
+        views.my_listing_delete,
+        name="my_listing_delete",
+    ),
     path("manage/listings/new/", views.listing_form, name="listing_create"),
     path(
         "manage/listings/<int:pk>/edit/",

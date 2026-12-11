@@ -19,7 +19,9 @@ python manage.py runserver
 
 Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). Local development uses `db.sqlite3`; PostgreSQL, Node.js, and the separate React/NestJS implementation are not required to run Django.
 
-Visitors can browse listings without an account. Create an account on the site to reserve food and view or cancel only your own reservations. Sign in with the superuser created above to manage listings, recipients, all reservations, and pickups. Other accounts cannot access those staff actions.
+Visitors can browse listings without an account. Create an account to reserve food, view or cancel your own reservations, and publish food listings. Signed-in users can open **My listings** from the header to add, edit, and delete their own listings. A staff account can also use **Manage** to work with all listings, recipients, reservations, and the pickup desk.
+
+To post food, sign in, click **My listings** in the header, and choose **Add a food listing**. Enter its title, category, quantity, unit, price, pickup start and end, and expiry. The expiry must be later than the pickup end. Save the form; the new listing then appears in the public food list. Use **Edit** or **Delete** from **My listings** to maintain it. Listings with reservation history are protected from deletion.
 
 To run the focused workflow tests:
 
@@ -34,8 +36,9 @@ To start over with an empty local database, stop the server and remove only `dja
 - Reserve a listing with a recipient name, email, quantity, and pickup time.
 - The server checks that the chosen pickup time is in the future and inside the listing's pickup window, and checks current stock before creating the reservation.
 - Signed-in recipients see only reservations created by their account; their registered email is used for the recipient profile. They can edit or cancel their own active reservations.
-- Staff can review all reservations, permanently delete eligible active reservations, and mark pickups with the reservation code. Only staff can manage listings and recipients or mark no-shows. Cancelling returns the reserved quantity to the listing. Completed/cancelled/no-show records are retained as history.
-- Use **Manage data** (staff only) to create, read, update, and delete listings, recipients, and active reservations. Listings or recipients linked to reservation history cannot be deleted. Listing edits preserve allocated stock and cannot reduce total stock below reserved/picked-up quantities.
+- Listing owners use **My listings** in the header to create listings and update or remove their own listings. A listing with reservation history is protected from deletion.
+- Staff can review all reservations, permanently delete eligible active reservations, and mark pickups with the reservation code. Only staff can manage recipients, all reservations, and no-shows. Cancelling returns the reserved quantity to the listing. Completed/cancelled/no-show records are retained as history.
+- Use **Manage** (staff only) to work across all listings, recipients, and active reservations. Listing edits preserve allocated stock and cannot reduce total stock below reserved/picked-up quantities.
 - Listings have a per-unit KES price. A reservation total is the unit price multiplied by its quantity, and the price is snapshotted when the reservation is created.
 - Payments support M-Pesa Daraja STK Push, Pesapal-hosted card/available mobile-money checkout, and cash on delivery. Payment records are verified against the provider before an online reservation can be picked up. M-Pesa requires a whole-KES total.
 - Three future-dated sample listings are available from the `seed_demo_data` command.

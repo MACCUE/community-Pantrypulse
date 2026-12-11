@@ -1,35 +1,37 @@
 {% extends "base.html" %}
 
-{% block title %}Manage data | PantryPulse{% endblock %}
+{% block title %}{% if staff_management %}Manage data{% else %}My food listings{% endif %} | PantryPulse{% endblock %}
 
 {% block content %}
 <section class="container py-5 manage-page">
   <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
     <div>
-      <p class="eyebrow mb-1">PantryPulse workspace</p>
-      <h1 class="h2 mb-0">Manage your pantry</h1>
-      <p class="text-secondary mt-2 mb-0">Keep listings, recipients and reservations up to date.</p>
+      <p class="eyebrow mb-1">{% if staff_management %}PantryPulse workspace{% else %}Donor workspace{% endif %}</p>
+      <h1 class="h2 mb-0">{% if staff_management %}Manage your pantry{% else %}My food listings{% endif %}</h1>
+      <p class="text-secondary mt-2 mb-0">{% if staff_management %}Keep listings, recipients and reservations up to date.{% else %}Share surplus food and keep your listings current.{% endif %}</p>
     </div>
     <a class="btn btn-outline-success" href="{% url 'reservations:home' %}">Back to reservations</a>
   </div>
 
   <div class="manage-layout">
     <aside class="manage-sidebar" aria-label="Manage sections">
-      <p class="manage-sidebar-label">Workspace</p>
-      <a class="manage-sidebar-link is-active" href="#manage-listings"><span>Food listings</span><span class="manage-count">{{ listings|length }}</span></a>
-      <a class="manage-sidebar-link" href="#manage-recipients"><span>Recipients</span><span class="manage-count">{{ recipients|length }}</span></a>
-      <a class="manage-sidebar-link" href="#manage-reservations"><span>Reservations</span><span class="manage-count">{{ reservations|length }}</span></a>
+      <p class="manage-sidebar-label">{% if staff_management %}Workspace{% else %}Your account{% endif %}</p>
+      <a class="manage-sidebar-link is-active" href="#manage-listings"><span>{% if staff_management %}Food listings{% else %}My listings{% endif %}</span><span class="manage-count">{{ listings|length }}</span></a>
+      {% if staff_management %}
+        <a class="manage-sidebar-link" href="#manage-recipients"><span>Recipients</span><span class="manage-count">{{ recipients|length }}</span></a>
+        <a class="manage-sidebar-link" href="#manage-reservations"><span>Reservations</span><span class="manage-count">{{ reservations|length }}</span></a>
+      {% endif %}
       <div class="manage-sidebar-actions">
-        <a class="btn btn-success w-100" href="{% url 'reservations:listing_create' %}">Add a listing</a>
-        <a class="btn btn-outline-success w-100" href="{% url 'reservations:recipient_create' %}">Add a recipient</a>
+        <a class="btn btn-success w-100" href="{% if staff_management %}{% url 'reservations:listing_create' %}{% else %}{% url 'reservations:my_listing_create' %}{% endif %}">Add a food listing</a>
+        {% if staff_management %}<a class="btn btn-outline-success w-100" href="{% url 'reservations:recipient_create' %}">Add a recipient</a>{% endif %}
       </div>
     </aside>
 
     <div class="manage-content">
       <section class="manage-section" id="manage-listings">
         <div class="manage-heading">
-          <div><h2 class="h4 mb-1">Food listings</h2><p class="text-secondary mb-0">Create and edit available food and pickup windows.</p></div>
-          <a class="btn btn-success" href="{% url 'reservations:listing_create' %}">Add listing</a>
+          <div><h2 class="h4 mb-1">{% if staff_management %}Food listings{% else %}Your listings{% endif %}</h2><p class="text-secondary mb-0">Create and edit food details, quantities, and pickup windows.</p></div>
+          <a class="btn btn-success" href="{% if staff_management %}{% url 'reservations:listing_create' %}{% else %}{% url 'reservations:my_listing_create' %}{% endif %}">Add listing</a>
         </div>
         <div class="table-responsive manage-table-wrap">
           <table class="table align-middle mb-0">
@@ -43,9 +45,9 @@
                   <td>{{ listing.pickup_start|date:"M j, g:i A" }} - {{ listing.pickup_end|date:"M j, g:i A" }}</td>
                   <td>{{ listing.get_status_display }}</td>
                   <td class="text-nowrap">
-                    {% if listing.can_be_reserved %}<a class="btn btn-sm btn-outline-primary" href="{% url 'reservations:create' listing.id %}">Reserve</a>{% endif %}
-                    <a class="btn btn-sm btn-outline-success" href="{% url 'reservations:listing_edit' listing.id %}">Edit</a>
-                    <a class="btn btn-sm btn-outline-danger" href="{% url 'reservations:delete' 'listing' listing.id %}">Delete</a>
+                    {% if staff_management and listing.can_be_reserved %}<a class="btn btn-sm btn-outline-primary" href="{% url 'reservations:create' listing.id %}">Reserve</a>{% endif %}
+                    <a class="btn btn-sm btn-outline-success" href="{% if staff_management %}{% url 'reservations:listing_edit' listing.id %}{% else %}{% url 'reservations:my_listing_edit' listing.id %}{% endif %}">Edit</a>
+                    <a class="btn btn-sm btn-outline-danger" href="{% if staff_management %}{% url 'reservations:delete' 'listing' listing.id %}{% else %}{% url 'reservations:my_listing_delete' listing.id %}{% endif %}">Delete</a>
                   </td>
                 </tr>
               {% empty %}
@@ -56,7 +58,7 @@
         </div>
       </section>
 
-      <section class="manage-section" id="manage-recipients">
+      {% if staff_management %}<section class="manage-section" id="manage-recipients">
         <div class="manage-heading">
           <div><h2 class="h4 mb-1">Recipients</h2><p class="text-secondary mb-0">Manage recipient profiles linked to reservations.</p></div>
           <a class="btn btn-success" href="{% url 'reservations:recipient_create' %}">Add recipient</a>
@@ -112,6 +114,7 @@
           </table>
         </div>
       </section>
+      {% endif %}
     </div>
   </div>
 </section>

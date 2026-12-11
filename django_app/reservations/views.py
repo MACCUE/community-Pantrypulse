@@ -340,6 +340,19 @@ def manage_data(request):
             "reservations": Reservation.objects.select_related(
                 "listing", "recipient"
             ),
+            "staff_management": True,
+        },
+    )
+
+
+@login_required
+def my_listings(request):
+    return render(
+        request,
+        "reservations/manage.html",
+        {
+            "listings": request.user.food_listings.all(),
+            "staff_management": False,
         },
     )
 
@@ -388,6 +401,91 @@ def listing_form(request, pk=None):
             "form": form,
             "title": "Create food listing" if listing is None else "Edit food listing",
             "back_url": "reservations:manage",
+        },
+    )
+
+
+@login_required
+def my_listing_form(request, pk=None):
+    listing = None
+    if pk is not None:
+        listing = get_object_or_404(
+            Listing.objects.filter(created_by=request.user), pk=pk
+        )
+
+    form = ListingForm(request.POST or None, instance=listing)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            if listing is None:
+                saved_listing = form.save(commit=False)
+                saved_listing.created_by = request.user
+                saved_listing.remaining_quantity = saved_listing.total_quantity
+                saved_listing.status = Listing.Status.AVAILABLE
+                saved_listing.save()
+            else:
+                current = Listing.objects.select_for_update().get(pk=listing.pk)
+                if current.created_by_id != request.user.pk:
+                    raise PermissionDenied
+                occupied_quantity = current.total_quantity - current.remaining_quantity
+                new_total = form.cleaned_data["total_quantity"]
+                if new_total < occupied_quantity:
+                    form.add_error(
+                        "total_quantity",
+                        f"Quantity cannot be less than {occupied_quantity} units already reserved or picked up.",
+                    )
+                else:
+                    saved_listing = form.save(commit=False)
+                    saved_listing.remaining_quantity = new_total - occupied_quantity
+                    saved_listing.status = (
+                        Listing.Status.CLAIMED
+                        if saved_listing.remaining_quantity == 0
+                        else Listing.Status.AVAILABLE
+                    )
+                    saved_listing.created_by = current.created_by
+                    saved_listing.save()
+
+            if not form.errors:
+                messages.success(
+                    request,
+                    "Food listing created." if listing is None else "Food listing updated.",
+                )
+                return redirect("reservations:my_listings")
+
+    return render(
+        request,
+        "reservations/object_form.html",
+        {
+            "form": form,
+            "title": "Share food" if listing is None else "Edit food listing",
+            "back_url": "reservations:my_listings",
+        },
+    )
+
+
+@login_required
+def my_listing_delete(request, pk):
+    listing = get_object_or_404(
+        Listing.objects.filter(created_by=request.user), pk=pk
+    )
+    if request.method == "POST":
+        try:
+            listing.delete()
+        except ProtectedError:
+            messages.error(
+                request,
+                "This listing has reservation history and cannot be deleted.",
+            )
+        else:
+            messages.success(request, "Food listing deleted.")
+        return redirect("reservations:my_listings")
+
+    return render(
+        request,
+        "reservations/confirm_delete.html",
+        {
+            "object": listing,
+            "kind": "food listing",
+            "back_url": "reservations:my_listings",
         },
     )
 
@@ -597,7 +695,11 @@ def delete_object(request, kind, pk):
     return render(
         request,
         "reservations/confirm_delete.html",
-        {"object": obj, "kind": kind},
+        {
+            "object": obj,
+            "kind": kind,
+            "back_url": "reservations:manage",
+        },
     )
 
 

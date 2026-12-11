@@ -35,6 +35,7 @@
             <a class="nav-manage-link" href="{% url 'reservations:manage' %}"{% if request.resolver_match.url_name == 'manage' %} aria-current="page"{% endif %}>Manage</a>
           {% endif %}
           {% if user.is_authenticated %}
+            <a class="nav-manage-link" href="{% url 'reservations:my_listings' %}"{% if request.resolver_match.url_name == 'my_listings' %} aria-current="page"{% endif %}>My listings</a>
             <span class="navbar-text">Hi, {{ user.get_username }}</span>
             <form method="post" action="{% url 'reservations:logout' %}" class="d-inline">
               {% csrf_token %}
@@ -67,10 +68,15 @@
             <span>Have extra to share?</span>
             <strong>Post a food listing <span aria-hidden="true">&rarr;</span></strong>
           </a>
+        {% elif user.is_authenticated %}
+          <a class="footer-cta-item" href="{% url 'reservations:my_listing_create' %}">
+            <span>Have extra to share?</span>
+            <strong>Post a food listing <span aria-hidden="true">&rarr;</span></strong>
+          </a>
         {% else %}
-          <a class="footer-cta-item" href="{% url 'reservations:signup' %}">
+          <a class="footer-cta-item" href="{% url 'reservations:signup' %}?next={% url 'reservations:my_listings' %}">
             <span>Join your community</span>
-            <strong>Create an account <span aria-hidden="true">&rarr;</span></strong>
+            <strong>Create an account to share food <span aria-hidden="true">&rarr;</span></strong>
           </a>
         {% endif %}
         <a class="footer-cta-item" href="{% url 'reservations:home' %}#available-food">

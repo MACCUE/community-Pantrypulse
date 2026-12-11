@@ -10,6 +10,11 @@
         <h1 class="display-4 fw-bold">Extra food deserves a place at the table.</h1>
         <p class="lead text-secondary">Browse shared food, reserve what you need, and choose a pickup time before it’s gone.</p>
         <a class="btn btn-success btn-lg" href="#available-food">See available food</a>
+        {% if user.is_authenticated %}
+          <a class="btn btn-outline-success btn-lg ms-sm-2 mt-2 mt-sm-0" href="{% url 'reservations:my_listing_create' %}">Share food</a>
+        {% else %}
+          <a class="btn btn-outline-success btn-lg ms-sm-2 mt-2 mt-sm-0" href="{% url 'reservations:signup' %}?next={% url 'reservations:my_listings' %}">Share food</a>
+        {% endif %}
       </div>
       <div class="col-md-6">
         <div class="hero-image-wrap">
@@ -32,6 +37,14 @@
     </div>
     <span class="text-secondary small">Each listing shows what’s left and when to collect it.</span>
   </div>
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+      <span class="text-secondary small">Each listing shows available quantity and pickup times.</span>
+      {% if user.is_authenticated %}
+        <a class="btn btn-sm btn-outline-success" href="{% url 'reservations:my_listing_create' %}">Add a food listing</a>
+      {% else %}
+        <a class="btn btn-sm btn-outline-success" href="{% url 'reservations:signup' %}?next={% url 'reservations:my_listings' %}">Sign up to share food</a>
+      {% endif %}
+    </div>
   <div class="row g-4">
     {% for listing in listings %}
       <div class="col-md-6 col-xl-4">
@@ -66,6 +79,10 @@
           <p class="text-secondary">New listings will show up here as soon as they’re shared.</p>
           {% if user.is_staff %}
             <a class="btn btn-outline-success" href="{% url 'reservations:listing_create' %}">Post the first listing</a>
+          {% elif user.is_authenticated %}
+            <a class="btn btn-outline-success" href="{% url 'reservations:my_listing_create' %}">Post the first listing</a>
+          {% else %}
+            <a class="btn btn-outline-success" href="{% url 'reservations:signup' %}?next={% url 'reservations:my_listings' %}">Sign up to post the first listing</a>
           {% endif %}
         </div>
       </div>

@@ -10,8 +10,9 @@ The primary application is the Django project in [`django_app/`](./django_app/).
 
 - Recipient account registration and sign-in
 - Public browsing of available food listings
-- Staff management of listings, recipients, reservations, and pickup operations
-- Manage page with section navigation and quick actions for staff
+- Signed-in users can publish and manage their own food listings
+- Staff management of all listings, recipients, reservations, and pickup operations
+- Manage page with section navigation and quick actions
 - Reservations with quantity and pickup-window validation
 - Transaction-protected stock updates; cancellations return stock to the listing
 - Pickup verification using a reservation code
@@ -83,6 +84,15 @@ python django_app\manage.py createsuperuser
 ```
 
 The local `.env` can be used for Django settings. SQLite is selected when `DATABASE_URL` is blank. Do not put real payment credentials in source control.
+
+## Add a food listing
+
+1. Create an account or sign in.
+2. Select **My listings** in the header, or choose **Share food** on the home page.
+3. Choose **Add a food listing**, fill in the food, quantity, price, pickup window, and expiry, then save. The expiry time must be later than the pickup window.
+4. Return to **My listings** to edit the listing or delete it if it has no reservation history.
+
+Staff accounts also have a **Manage** page with tabs for all food listings, recipients, and reservations. Create a staff account locally with `python django_app\manage.py createsuperuser` if you need those staff tools.
 
 ## Checks and tests
 

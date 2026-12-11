@@ -47,6 +47,13 @@ class Listing(models.Model):
     status = models.CharField(
         max_length=12, choices=Status.choices, default=Status.AVAILABLE
     )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="food_listings",
+        null=True,
+        blank=True,
+    )
 
     class Meta:
         ordering = ["pickup_start", "title"]
